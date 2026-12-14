@@ -1026,7 +1026,7 @@ function paper(title, sub, body, sign) {
     (sign === false ? "" : '<div class="sg"><div><span></span>Disediakan oleh:<br>Nama:<br>Jawatan:<br>Tarikh:</div><div><span></span>Disahkan oleh:<br>Nama:<br>Jawatan:<br>Tarikh:</div></div>') +
     '<div class="ft">Dijana oleh Portal ICT MRSM Arau pada ' + fd(today()) + "</div></div>";
 }
-function tbl(head, rows) { return "<table><thead><tr>" + head.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>" + rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + (c && c.h ? c.h : esc(c)) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>"; }
+function tbl(head, rows) { return "<table><thead><tr>" + head.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>" + rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td" + (c && c.cs ? ' colspan="' + c.cs + '" style="background:#eef5f0"' : "") + ">" + (c && c.h ? c.h : esc(c)) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>"; }
 function preview(html) { $("pvB").innerHTML = html; $("pv").classList.remove("hide"); $("pv").scrollTop = 0; }
 $("pvX").onclick = function () { $("pv").classList.add("hide"); };
 $("pvP").onclick = function () { window.print(); };
@@ -1159,7 +1159,8 @@ $("lPrn").onclick = function () { doPrint("lupusF"); }; $("lXls").onclick = func
 var SK = {rows: [], ok: false, busy: false, err: "", edit: null};
 var SKO = ["PENGETUA", "TPKA", "TPPP", "TPPB", "KJ", "GC", "GURU", "KAUNSELOR"];
 function skN(k) { var i = SKO.indexOf(k); return i >= 0 ? i : k === "PELAKSANA - SEMUA" ? 50 : 60; }
-function skSort(a, b) { return skN(a.KUMPULAN) - skN(b.KUMPULAN) || String(a.KUMPULAN).localeCompare(String(b.KUMPULAN)) || (+a.BIL || 999) - (+b.BIL || 999); }
+function skKn2(k) { var m = /(\d+)\s*$/.exec(k || ""); return m ? +m[1] : 999; }
+function skSort(a, b) { return skN(a.KUMPULAN) - skN(b.KUMPULAN) || String(a.KUMPULAN).localeCompare(String(b.KUMPULAN)) || skKn2(a.KOD) - skKn2(b.KOD) || (+a.BIL || 999) - (+b.BIL || 999); } // dalam kumpulan: ikut strategi (SKU01, SKU02...) kemudian bil asal
 async function skLoad() {
   if (SK.busy) return; SK.busy = true; $("skInfo").textContent = "Memuatkan SKU... (boleh ambil 5-15 saat)";
   try { var j = await call("sku"); SK.rows = j.rows || []; SK.strat = j.strat || []; SK.peg = j.peg || []; SK.staf = j.staf || []; SK.ok = true; SK.err = ""; }
@@ -1192,9 +1193,12 @@ function skTbl() {
   if (k === "STRAT") return skStratTbl(y, q);
   $("skH").innerHTML = "<tr>" + SKH.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr>";
   var R = skList(y, k).filter(function (r) { return !q || [r.KUMPULAN, r.KOD, r.SKU, r.SUB_SKU, r.NOTA, r.FORMULA, r.PEGAWAI].join(" ").toLowerCase().indexOf(q) >= 0; });
-  var multi = k === "*" || (/^PELAKSANA - /.test(k) && k !== "PELAKSANA - SEMUA"), n = 0;
-  $("skB").innerHTML = R.map(function (r, i) { var hd = multi && (i === 0 || R[i - 1].KUMPULAN !== r.KUMPULAN) ? '<tr><td colspan="8" style="background:var(--grnbg);color:var(--grn);font-weight:700">' + esc(r.KUMPULAN === "PELAKSANA - SEMUA" ? "SKU UMUM SEMUA PELAKSANA" : r.KUMPULAN) + "</td></tr>" : "";
-    n++; return hd + "<tr><td>" + (k !== "*" ? n : esc(r.BIL)) + "</td><td>" + skCell(r.KOD, 1) + '<div class="small" style="margin-top:4px">' + esc(r.SKU) + "</div></td><td>" + skCell(r.SUB_SKU) + (r.PEGAWAI ? '<div class="small" style="margin-top:4px">Pegawai: ' + esc(r.PEGAWAI) + "</div>" : "") + "</td><td>" + skCell(r.UNIT) + "</td><td>" + skCell(r.SASARAN, 1) + "</td><td>" + skCell(r.FORMULA) + "</td><td>" + skCell(r.NOTA) + '</td><td><button class="b2 sm" data-ke="' + esc(r.ID) + '">Edit</button></td></tr>'; }).join("") || '<tr><td colspan="8" class="small">Tiada SKU.</td></tr>';
+  var multi = k === "*" || (/^PELAKSANA - /.test(k) && k !== "PELAKSANA - SEMUA"), n = 0, ST = {};
+  skStrat(y).forEach(function (s, i) { ST[s.KOD] = {n: skSn(s.KOD, i), t: s.SKU, r: s.RUJUKAN}; });
+  $("skB").innerHTML = R.map(function (r, i) { var nk = i === 0 || R[i - 1].KUMPULAN !== r.KUMPULAN, hd = multi && nk ? '<tr><td colspan="8" style="background:var(--grnbg);color:var(--grn);font-weight:700">' + esc(r.KUMPULAN === "PELAKSANA - SEMUA" ? "SKU UMUM SEMUA PELAKSANA" : r.KUMPULAN) + "</td></tr>" : "";
+    if (nk) n = 0;
+    if (nk || R[i - 1].KOD !== r.KOD) { var st = ST[r.KOD] || {n: skKn2(r.KOD), t: r.SKU}; hd += '<tr><td colspan="8" style="background:var(--bg);font-weight:700;border-left:4px solid var(--ac)">STRATEGI ' + esc(st.n === 999 ? "-" : st.n) + " · " + esc(r.KOD || "") + '<div class="small" style="font-weight:500">' + esc(st.t || r.SKU || "") + (st.r ? " (" + esc(st.r) + ")" : "") + "</div></td></tr>"; }
+    n++; return hd + "<tr><td>" + n + "</td><td>" + skCell(r.KOD, 1) + "</td><td>" + skCell(r.SUB_SKU) + (r.PEGAWAI ? '<div class="small" style="margin-top:4px">Pegawai: ' + esc(r.PEGAWAI) + "</div>" : "") + "</td><td>" + skCell(r.UNIT) + "</td><td>" + skCell(r.SASARAN, 1) + "</td><td>" + skCell(r.FORMULA) + "</td><td>" + skCell(r.NOTA) + '</td><td><button class="b2 sm" data-ke="' + esc(r.ID) + '">Edit</button></td></tr>'; }).join("") || '<tr><td colspan="8" class="small">Tiada SKU.</td></tr>';
   $("skInfo").textContent = R.length + " SKU" + (multi && k !== "*" ? " (termasuk " + skList(y, "PELAKSANA - SEMUA").length + " SKU umum semua pelaksana)" : "") + ". Klik mana-mana teks untuk salin, kemudian tampal dalam HRMIS (Selenggara SKU Agensi).";
 }
 function skKods() { var m = {}; SK.rows.forEach(function (r) { if (r.KOD && !m[r.KOD]) m[r.KOD] = r.SKU; }); return m; }
@@ -1439,8 +1443,10 @@ function skReport() {
   var R = skList(y, k), H = ["Bil", "Kod", "SKU", "Sub SKU", "Unit", "Sasaran", "Pencapaian Sebenar (HRMIS)", "Nota"];
   var G = R.map(function (r) { return r.KUMPULAN; }).filter(function (g, i, a) { return a.indexOf(g) === i; }), out = "", n = 0;
   var row = function (r, i) { return [i, r.KOD, r.SKU, r.SUB_SKU, r.UNIT, r.SASARAN, r.FORMULA, r.NOTA]; };
-  G.forEach(function (g) { var L = R.filter(function (r) { return r.KUMPULAN === g; });
-    out += "<h3>" + esc(g === "PELAKSANA - SEMUA" ? "SKU UMUM SEMUA PELAKSANA" : g) + "</h3>" + tbl(H, L.map(function (r, i) { return row(r, i + 1).map(function (c, j) { return j >= 3 ? {h: '<div style="white-space:pre-wrap">' + esc(c == null ? "" : c) + "</div>"} : c; }); })); });
+  var ST = {}; skStrat(y).forEach(function (s, i) { ST[s.KOD] = skSn(s.KOD, i); });
+  G.forEach(function (g) { var L = R.filter(function (r) { return r.KUMPULAN === g; }), D = [];
+    L.forEach(function (r, i) { if (i === 0 || L[i - 1].KOD !== r.KOD) D.push([{h: "<b>STRATEGI " + esc(ST[r.KOD] || skKn2(r.KOD)) + " · " + esc(r.KOD || "") + " - " + esc(r.SKU || "") + "</b>", cs: H.length}]); D.push(row(r, i + 1).map(function (c, j) { return j >= 3 ? {h: '<div style="white-space:pre-wrap">' + esc(c == null ? "" : c) + "</div>"} : c; })); });
+    out += "<h3>" + esc(g === "PELAKSANA - SEMUA" ? "SKU UMUM SEMUA PELAKSANA" : g) + "</h3>" + tbl(H, D); });
   var t = "SKU AGENSI " + (k === "*" ? "SEMUA KUMPULAN" : k) + " TAHUN " + y;
   return {title: t, sub: R.length + " SKU", body: out, html: out, xh: ["Kumpulan"].concat(H), xr: R.map(function (r) { n = R.filter(function (x, j) { return x.KUMPULAN === r.KUMPULAN && j <= R.indexOf(r); }).length; return [r.KUMPULAN].concat(row(r, n)); })};
 }
