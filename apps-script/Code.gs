@@ -17,7 +17,8 @@ var P3P_COLS = {
   PENILAIAN: ['ID','TAHUN','PYD','PPP','PPP_KAT','PRS2','PRS2_KAT','PRS3','PRS3_KAT','TARIKH','OLEH'],
   TETAPAN: ['TAHUN','BIL_PRS2','BIL_PRS3'],
   SKU: ['ID','TAHUN','KUMPULAN','BIL','PEGAWAI','RUJUKAN','KOD','SKU','SUB_SKU','UNIT','SASARAN','FORMULA','NOTA','DIKEMASKINI'],
-  SKU_STRAT: ['TAHUN','KOD','SKU','RUJUKAN']
+  SKU_STRAT: ['TAHUN','KOD','SKU','RUJUKAN'],
+  SKU_PEG: ['TAHUN','KUMPULAN','STAF','DIKEMASKINI']
 };
 // PRS2/PRS3 boleh lebih dari seorang: disimpan sebagai ID dipisah koma (kategori juga dipisah koma).
 
@@ -172,7 +173,10 @@ function route_(q) {
     case 'p3pBulk': return admin_(u) || locked_(function () { return p3pBulk_(u, q.rows || []); });
     case 'p3pSet': return admin_(u) || locked_(function () { return p3pSet_(u, q.data || {}); });
     case 'p3pStaf': return admin_(u) || locked_(function () { return p3pStaf_(u, q.data || {}); });
-    case 'sku': return admin_(u) || {ok:true, rows:read_(p3pSh_('SKU')).filter(function (r) { return r.ID; }), strat:read_(p3pSh_('SKU_STRAT')).filter(function (r) { return r.KOD; })};
+    case 'sku': return admin_(u) || {ok:true, rows:read_(p3pSh_('SKU')).filter(function (r) { return r.ID; }), strat:read_(p3pSh_('SKU_STRAT')).filter(function (r) { return r.KOD; }),
+      peg:read_(p3pSh_('SKU_PEG')).filter(function (r) { return r.KUMPULAN; }),
+      staf:read_(p3pSh_('STAF')).filter(function (r) { return r.ID; }).map(function (r) { return {ID:r.ID, NAMA:r.NAMA, GRED:r.GRED, JAWATAN:r.JAWATAN, JABATAN:r.JABATAN, KATEGORI:r.KATEGORI, PERANAN:r.PERANAN, STATUS:r.STATUS}; })};
+    case 'skuPeg': return admin_(u) || locked_(function () { return skuPeg_(u, q); });
     case 'skuImport': return admin_(u) || locked_(function () { return skuImport_(u, q); });
     case 'skuSave': return admin_(u) || locked_(function () { return skuSave_(u, q.data || {}); });
     case 'skuDel': return admin_(u) || locked_(function () { return skuDel_(u, q); });
@@ -650,6 +654,18 @@ function skuCopy_(u, q) {
   sh.getRange(sh.getLastRow() + 1, 1, out.length, h.length).setValues(out);
   log_(u.id, 'sku salin', a + '>' + b, out.length + ' rekod');
   return {ok:true, n:out.length};
+}
+function skuPeg_(u, q) {
+  // Tetapkan pegawai (ID staf P3P, dipisah koma) bagi satu kumpulan SKU untuk satu tahun. staf kosong + auto = buang tetapan (guna cadangan auto).
+  var y = Number(q.tahun), k = str_(q.kumpulan).toUpperCase(), sh = p3pSh_('SKU_PEG'), R = read_(sh), i, r = 0;
+  if (!(y >= 2020 && y <= 2100) || !k) return {ok:false, error:'Data tidak sah'};
+  var ids = String(q.staf || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return /^[A-Z]\d{3,5}$/.test(x); }).join(',');
+  for (i = 0; i < R.length; i++) if (Number(R[i].TAHUN) === y && R[i].KUMPULAN === k) { r = i + 2; break; }
+  if (q.auto) { if (r) sh.deleteRow(r); }
+  else if (r) setObj_(sh, r, {STAF:ids, DIKEMASKINI:new Date()});
+  else appendObj_(sh, {TAHUN:y, KUMPULAN:k, STAF:ids, DIKEMASKINI:new Date()});
+  log_(u.id, 'sku pegawai', y + ' ' + k, q.auto ? 'auto' : ids);
+  return {ok:true};
 }
 function skuImport_(u, q) {
   // Muat naik Excel SKU (dihantar berperingkat). Bahagian pertama (mula) padam SKU tahun itu dahulu.

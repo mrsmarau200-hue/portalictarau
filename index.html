@@ -31,7 +31,7 @@ input,select,textarea{width:100%;padding:9px;border:1px solid var(--bd);border-r
 .small{font-size:13px;color:var(--mut)}
 .wrap{overflow-x:auto}
 main:has(#v-p3p:not(.hide)),main:has(#v-sku:not(.hide)){max-width:none}
-.skt{font-size:12px}.skt td{vertical-align:top;padding:6px 5px}.skt .cp{white-space:pre-wrap}.skt td:nth-child(3){min-width:200px}.skt td:nth-child(6),.skt td:nth-child(7){min-width:180px}
+.skt{font-size:12px}.lnk{color:#1a5fb4;text-decoration:underline;cursor:pointer;font-size:12px}.skpl{margin:4px 0 0 18px;padding:0}.skpl li{margin:2px 0}.skt td{vertical-align:top;padding:6px 5px}.skt .cp{white-space:pre-wrap}.skt td:nth-child(3){min-width:200px}.skt td:nth-child(6),.skt td:nth-child(7){min-width:180px}
 .p3t{font-size:12px}.p3t th,.p3t td{padding:6px 4px;vertical-align:top}.p3t td{min-width:92px}.p3t td:first-child{min-width:0}.p3t .cp{overflow-wrap:break-word}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
@@ -179,9 +179,16 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
    </div></div>
   <!-- SKU AGENSI -->
   <div id="v-sku" class="hide"><h2 class="dt">SKU Agensi</h2>
-   <div class="card"><div class="bar"><div><label>Tahun</label><select id="skY"></select></div><div style="flex:2;min-width:220px"><label>Kumpulan</label><select id="skK"></select></div><div style="flex:2;min-width:200px"><label>Carian</label><input id="skq" placeholder="Sub SKU, kod, nota..."></div></div>
-    <div class="bar" style="margin-top:10px"><button class="btn" style="margin:0" id="skNew">+ Tambah SKU</button><button class="b2" id="skPrn">Cetak / Simpan PDF</button><button class="b2" id="skXls">Muat turun Excel</button><button class="b2" id="skCopy">Salin ke tahun lain</button><button class="b2" id="skUp">Muat naik Excel SKU</button><input type="file" id="skFile" accept=".xlsx,.xls" class="hide"></div>
+   <div class="card"><div class="bar"><div><label>Tahun</label><select id="skY"></select></div><div style="flex:2;min-width:220px"><label>Kumpulan</label><select id="skK"></select></div><div style="flex:2;min-width:200px"><label>Carian</label><input id="skq" placeholder="Sub SKU, kod, nota..."></div><div style="flex:0 0 auto;padding-top:22px"><label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400"><input type="checkbox" id="skBaru" style="width:auto">Sub SKU baru/berubah sahaja</label></div></div>
+    <div class="bar" style="margin-top:10px"><button class="btn" style="margin:0" id="skNew">+ Tambah SKU</button><button class="b2" id="skPrn">Cetak / Simpan PDF</button><button class="b2" id="skXls">Muat turun Excel</button><button class="b2" id="skCopy">Salin ke tahun lain</button><button class="b2" id="skUp">Muat naik Excel SKU</button><button class="b2" id="skPeg">Tetapkan pegawai</button><input type="file" id="skFile" accept=".xlsx,.xls" class="hide"></div>
     <div class="small" id="skInfo" style="margin-top:8px">Klik mana-mana teks untuk salin, kemudian tampal dalam HRMIS (Selenggara SKU Agensi).</div></div>
+   <div class="card hide" id="skPg"><div class="bar" style="justify-content:space-between"><h2 style="margin:0">Pegawai bertanggungjawab ikut kumpulan (<span id="skPgY"></span>)</h2><button class="b2" id="skPgX">Tutup</button></div>
+    <p class="small">Setiap sub SKU akan senaraikan pegawai dalam kumpulan yang ada sub SKU itu. Untuk sub SKU yang melibatkan sebahagian staf sahaja (cth hafazan), tekan "Ubah pegawai" pada sub SKU itu dalam paparan Ikut strategi. "Cadangan auto" dipadankan ikut jawatan dalam senarai staf P3P; tekan Ubah untuk betulkan. Tetapan disimpan ikut tahun dan dibawa ke tahun berikutnya.</p>
+    <div class="wrap"><table><thead><tr><th>Kumpulan</th><th>Pegawai</th><th>Bil</th><th></th></tr></thead><tbody id="skPgB"></tbody></table></div><div class="small" id="skPgN" style="margin-top:8px"></div></div>
+   <div class="card hide" id="skPk"><h2 id="skPkH">Pegawai</h2>
+    <div class="bar"><div style="flex:2"><label>Cari staf</label><input id="skPkQ" placeholder="Nama, jawatan, jabatan..."></div><div class="small" id="skPkC" style="padding-top:22px"></div></div>
+    <div id="skPkL" style="max-height:380px;overflow:auto;margin-top:8px"></div>
+    <div class="bar" style="margin-top:12px"><button class="btn" style="margin:0" id="skPkS">Simpan</button><button class="b2" id="skPkA">Guna cadangan auto</button><button class="b2" id="skPkAll">Tanda semua dipaparkan</button><button class="b2" id="skPkNone">Kosongkan</button><button class="b2" id="skPkX">Batal</button></div><div class="msg" id="skPkMsg"></div></div>
    <div class="card hide" id="skU"><h2>Muat naik Excel SKU</h2>
     <p class="small">Sistem baca tab PENGETUA hingga PELAKSANA (tab MASTER dan CPB/CPS/CPO tidak diguna) dan tab SKU untuk senarai strategi. Data SKU tahun dipilih akan <b>diganti</b> sepenuhnya.</p>
     <div class="row"><div><label>Simpan sebagai SKU tahun</label><input id="skuY" type="number" min="2020" max="2100"></div><div><label>Fail</label><div id="skuFn" class="small" style="padding-top:9px"></div></div></div>
@@ -262,6 +269,6 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
 
 <div id="pv" class="hide"><div class="tb"><button class="hbtn" id="pvP">Cetak / Simpan PDF</button><button class="b2" id="pvX">Tutup</button></div><div id="pvB"></div></div>
 <div class="toast hide" id="toast"></div>
-<script src="app.js?v=20261214p"></script>
+<script src="app.js?v=20261214s"></script>
 </body>
 </html>

@@ -1080,7 +1080,7 @@ function skN(k) { var i = SKO.indexOf(k); return i >= 0 ? i : k === "PELAKSANA -
 function skSort(a, b) { return skN(a.KUMPULAN) - skN(b.KUMPULAN) || String(a.KUMPULAN).localeCompare(String(b.KUMPULAN)) || (+a.BIL || 999) - (+b.BIL || 999); }
 async function skLoad() {
   if (SK.busy) return; SK.busy = true; $("skInfo").textContent = "Memuatkan SKU... (boleh ambil 5-15 saat)";
-  try { var j = await call("sku"); SK.rows = j.rows || []; SK.strat = j.strat || []; SK.ok = true; SK.err = ""; }
+  try { var j = await call("sku"); SK.rows = j.rows || []; SK.strat = j.strat || []; SK.peg = j.peg || []; SK.staf = j.staf || []; SK.ok = true; SK.err = ""; }
   catch (e) { SK.err = e.message === "bad" ? "Apps Script belum dikemas kini. Tampal Code.gs baharu dan Deploy > New version, kemudian tekan F5." : "Gagal muat: " + e.message; }
   SK.busy = false; if (VIEW === "sku") rSku();
 }
@@ -1098,7 +1098,7 @@ function rSku() {
   var y = $("skY").value, K = uniq(SK.rows.filter(function (r) { return String(r.TAHUN) === y; }).map(function (r) { return r.KUMPULAN; })).sort(function (a, b) { return skSort({KUMPULAN: a}, {KUMPULAN: b}); });
   var k0 = skK() || localStorage.getItem("skK") || "PENGETUA", A = K.filter(function (k) { return !/^PELAKSANA/.test(k); }), P = K.filter(function (k) { return /^PELAKSANA/.test(k); });
   var cnt = function (k) { return skList(y, k).length; };
-  $("skK").innerHTML = '<option value="*">Semua kumpulan</option><option value="STRAT">Ikut strategi (' + skStrat(y).length + ' strategi)</option><optgroup label="Pengurusan &amp; Akademik">' + A.map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + " (" + cnt(k) + ")</option>"; }).join("") + '</optgroup><optgroup label="Pelaksana">' + P.map(function (k) { return '<option value="' + esc(k) + '">' + esc(k.replace("PELAKSANA - ", "")) + (k === "PELAKSANA - SEMUA" ? " (umum semua pelaksana)" : "") + " (" + cnt(k) + ")</option>"; }).join("") + "</optgroup>";
+  $("skK").innerHTML = '<option value="*">Semua kumpulan</option><option value="STRAT">Ikut strategi, format HRMIS (' + skStrat(y).length + ' strategi)</option><optgroup label="Pengurusan &amp; Akademik">' + A.map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + " (" + cnt(k) + ")</option>"; }).join("") + '</optgroup><optgroup label="Pelaksana">' + P.map(function (k) { return '<option value="' + esc(k) + '">' + esc(k.replace("PELAKSANA - ", "")) + (k === "PELAKSANA - SEMUA" ? " (umum semua pelaksana)" : "") + " (" + cnt(k) + ")</option>"; }).join("") + "</optgroup>";
   $("skK").value = K.indexOf(k0) >= 0 || k0 === "*" || k0 === "STRAT" ? k0 : (K[0] || "*");
   $("skKL").innerHTML = K.map(function (k) { return '<option value="' + esc(k) + '">'; }).join("");
   skTbl();
@@ -1128,10 +1128,10 @@ function skForm(r) {
 $("skfKod").onchange = function () { var M = skKods(); if (M[this.value]) $("skfSku").value = M[this.value]; };
 $("skY").onchange = function () { try { localStorage.setItem("skY", this.value); } catch (e) {} rSku(); };
 $("skK").onchange = function () { try { localStorage.setItem("skK", this.value); } catch (e) {} skTbl(); };
-$("skq").oninput = skTbl;
+$("skq").oninput = skTbl; $("skBaru").onchange = skTbl;
 $("skNew").onclick = function () { skForm(null); };
 $("skfCan").onclick = function () { $("skF").classList.add("hide"); SK.edit = null; };
-$("skB").onclick = function (e) { var c = e.target.closest(".cp"); if (c) return p3Copy(c); var b = e.target.closest("button"); if (!b) return; var r = SK.rows.find(function (x) { return x.ID === b.dataset.ke; }); if (r) skForm(r); };
+$("skB").onclick = function (e) { var u = e.target.closest("[data-sk]"); if (u) return skPick(u.dataset.sk, u.dataset.sl, u.dataset.sp.split(",").filter(Boolean)); var t = e.target.closest("[data-tg]"); if (t) { var l = $(t.dataset.tg), h = l.classList.toggle("hide"); t.textContent = h ? "[Senarai pegawai (" + l.children.length + ")]" : "[Tutup]"; return; } var c = e.target.closest(".cp"); if (c) return p3Copy(c); var b = e.target.closest("button"); if (!b) return; var r = SK.rows.find(function (x) { return x.ID === b.dataset.ke; }); if (r) skForm(r); };
 $("skfSave").onclick = async function () {
   var m = $("skfMsg"), d = {ID: SK.edit ? SK.edit.ID : "", TAHUN: SK.edit ? SK.edit.TAHUN : $("skY").value, KUMPULAN: $("skfK").value.trim().toUpperCase(), BIL: $("skfB").value, UNIT: $("skfU").value, KOD: $("skfKod").value, SKU: $("skfSku").value.trim(), SASARAN: $("skfS").value.trim(), SUB_SKU: $("skfSub").value.trim(), FORMULA: $("skfF").value.trim(), NOTA: $("skfN").value.trim(), PEGAWAI: $("skfP").value.trim(), RUJUKAN: $("skfR").value.trim()};
   if (!d.KUMPULAN || !d.SUB_SKU) { m.textContent = "Kumpulan dan Sub SKU wajib diisi."; return; }
@@ -1161,24 +1161,115 @@ function skStrat(y) {
   return out.filter(function (s) { return SK.rows.some(function (r) { return String(r.TAHUN) === String(y) && r.KOD === s.KOD; }); }).sort(function (a, b) { return String(a.KOD).localeCompare(String(b.KOD)); });
 }
 function skKn(k) { return k === "PELAKSANA - SEMUA" ? "SEMUA PELAKSANA" : k; }
-function skStratItems(y, kod, q) {
-  // Gabung sub SKU yang sama (beberapa kumpulan guna SKU yang sama).
+/* --- Pegawai bertanggungjawab ikut kumpulan --- */
+function skOn(s) { return s && String(s.STATUS || "Aktif") === "Aktif" && s.JABATAN !== "LUAR MRSM ARAU"; }
+function skSt(id) { return (SK.staf || []).find(function (s) { return s.ID === id; }); }
+function skJw(s) { return String(s.JAWATAN || "").toUpperCase(); }
+var SK_RULE = [ // [kumpulan (regex), padanan staf]
+  [/^PENGETUA$/, function (s) { return /^PENGETUA$/.test(skJw(s)); }],
+  [/^TPPP$/, function (s) { return /TIMBALAN.*PEMBANGUNAN PELAJAR/.test(skJw(s)); }],
+  [/^TPPB$/, function (s) { return /TIMBALAN.*PEMBANGUNAN BAKAT/.test(skJw(s)); }],
+  [/^TPKA$/, function (s) { return /TIMBALAN.*(AKADEMIK|KURIKULUM)/.test(skJw(s)); }],
+  [/^KJ$/, function (s) { return /^KETUA JABATAN/.test(skJw(s)) || s.PERANAN === "Ketua Jabatan"; }],
+  [/^KAUNSELOR$/, function (s) { return /KAUNSELOR/.test(skJw(s)); }],
+  [/^PELAKSANA - PPTK$/, function (s) { return /PEGAWAI T\w*DIR/.test(skJw(s)); }],
+  [/PENOLONG JURUTERA/, function (s) { return /PENOLONG JURUTERA/.test(skJw(s)); }],
+  [/^PELAKSANA - PPTM$/, function (s) { return /PENOLONG PEGAWAI TEKNOLOGI MAKLUMAT/.test(skJw(s)); }],
+  [/JURUTEKNIK KOMPUTER/, function (s) { return /JURUTEKNIK KOMPUTER/.test(skJw(s)); }],
+  [/PEMBANTU TADBIR KANAN/, function (s) { return /PEMBANTU TADBIR \(?KANAN/.test(skJw(s)); }],
+  [/PEMBANTU MAKMAL \(KANAN\)/, function (s) { return /PEMBANTU MAKMAL/.test(skJw(s)) && /\(K\)|KANAN/.test(String(s.GRED) + skJw(s)); }],
+  [/PEMBANTU MAKMAL$/, function (s) { return /PEMBANTU MAKMAL/.test(skJw(s)) && !/\(K\)|KANAN/.test(String(s.GRED) + skJw(s)); }],
+  [/JENTERA/, function (s) { return /JENTERA/.test(skJw(s)); }],
+  [/PEMANDU/, function (s) { return /PEMANDU/.test(skJw(s)); }]
+];
+function skSaved(y, k) { // tetapan tersimpan tahun y, atau tahun terdekat sebelumnya
+  var P = (SK.peg || []).filter(function (p) { return p.KUMPULAN === k && +p.TAHUN <= +y; }).sort(function (a, b) { return b.TAHUN - a.TAHUN; })[0];
+  return P ? {ids: String(P.STAF || "").split(",").filter(Boolean), src: +P.TAHUN === +y ? "simpan" : "simpan " + P.TAHUN} : null;
+}
+function skPeg(y, k, memo) {
+  memo = memo || {}; if (memo[k]) return memo[k];
+  var r;
+  if (k === "PELAKSANA - SEMUA") { var u = []; skKumps(y).forEach(function (x) { if (/^PELAKSANA - /.test(x) && x !== k) skPeg(y, x, memo).ids.forEach(function (i) { if (u.indexOf(i) < 0) u.push(i); }); }); r = {ids: u, src: "gabung"}; }
+  else r = skSaved(y, k);
+  if (!r) { var S = (SK.staf || []).filter(skOn), R = SK_RULE.find(function (x) { return x[0].test(k); });
+    if (k === "GURU") { var lain = []; skKumps(y).forEach(function (x) { if (x !== "GURU" && !/^PELAKSANA/.test(x)) lain = lain.concat(skPeg(y, x, memo).ids); });
+      r = {ids: S.filter(function (s) { return s.KATEGORI === "Guru" && !/PENGETUA|TIMBALAN|KETUA JABATAN|KAUNSELOR/.test(skJw(s)) && lain.indexOf(s.ID) < 0; }).map(function (s) { return s.ID; }), src: "auto"}; }
+    else r = {ids: R ? S.filter(R[1]).map(function (s) { return s.ID; }) : [], src: "auto"}; }
+  r.ids = r.ids.filter(function (i) { return skOn(skSt(i)); });
+  return (memo[k] = r);
+}
+function skKumps(y) { return uniq(SK.rows.filter(function (r) { return String(r.TAHUN) === String(y); }).map(function (r) { return r.KUMPULAN; })).sort(function (a, b) { return skSort({KUMPULAN: a}, {KUMPULAN: b}); }); }
+function skOrd(a, b) { var A = skSt(a) || {}, B = skSt(b) || {}; return (p3Gn(B) - p3Gn(A)) || String(A.NAMA).localeCompare(String(B.NAMA)); }
+function skNm(id) { var s = skSt(id) || {}; return [s.NAMA, String(s.JAWATAN || "").replace(/\s+/g, " "), "Gred " + (s.GRED || "-")].join(", "); }
+
+/* --- SKU ikut strategi (format HRMIS) --- */
+function skStratItems(y, kod, q, memo) {
+  // Sub SKU yang sama (teks + unit + sasaran sama) digabung; pegawai = semua staf dalam kumpulan yang ada sub SKU itu.
   var R = SK.rows.filter(function (r) { return String(r.TAHUN) === String(y) && r.KOD === kod; }).sort(skSort), M = {}, out = [];
-  R.forEach(function (r) { var key = String(r.SUB_SKU || "").toLowerCase().replace(/\s+/g, " ").trim(); var it = M[key];
-    if (!it) { it = M[key] = {SUB_SKU: r.SUB_SKU, UNIT: r.UNIT, FORMULA: r.FORMULA, NOTA: r.NOTA, RUJUKAN: r.RUJUKAN, K: [], S: {}}; out.push(it); }
-    if (it.K.indexOf(r.KUMPULAN) < 0) it.K.push(r.KUMPULAN); var sv = String(r.SASARAN == null ? "" : r.SASARAN); (it.S[sv] = it.S[sv] || []).push(skKn(r.KUMPULAN)); });
-  out.forEach(function (it) { var ks = Object.keys(it.S); it.SAS = ks.length === 1 ? ks[0] : ks.map(function (v) { return v + " (" + it.S[v].join(", ") + ")"; }).join("\n"); it.KUMP = it.K.map(skKn).join(", "); });
-  return out.filter(function (it) { return !q || [kod, it.SUB_SKU, it.KUMP, it.NOTA, it.FORMULA].join(" ").toLowerCase().indexOf(q) >= 0; });
+  R.forEach(function (r) { var key = [String(r.SUB_SKU || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), String(r.UNIT || "").toLowerCase(), String(r.SASARAN == null ? "" : r.SASARAN)].join("|"), it = M[key];
+    if (!it) { it = M[key] = {SUB_SKU: r.SUB_SKU, UNIT: r.UNIT, SASARAN: r.SASARAN, FORMULA: r.FORMULA, NOTA: r.NOTA, RUJUKAN: r.RUJUKAN, K: [], P: []}; out.push(it); }
+    if (it.K.indexOf(r.KUMPULAN) < 0) { it.K.push(r.KUMPULAN); skPeg(y, r.KUMPULAN, memo).ids.forEach(function (i) { if (it.P.indexOf(i) < 0) it.P.push(i); }); } });
+  out.forEach(function (it) { it.KUMP = it.K.map(skKn).join(", "); it.KEY = skSubKey(it.SUB_SKU); var o = skSaved(y, it.KEY);
+    if (o) { it.P = o.ids.filter(function (i) { return skOn(skSt(i)); }); it.OWN = o.src; } it.P.sort(skOrd);
+    var py = skPrevY(y); it.BARU = py && !SK.rows.some(function (r) { return String(r.TAHUN) === py && skSubKey(r.SUB_SKU) === it.KEY; }); });
+  return out.filter(function (it) { return !q || [kod, it.SUB_SKU, it.KUMP, it.NOTA, it.FORMULA, it.P.map(skNm).join(" ")].join(" ").toLowerCase().indexOf(q) >= 0; });
 }
+function skSubKey(t) { return ("SUB:" + String(t || "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim()).slice(0, 300); }
+function skPrevY(y) { return skYears().filter(function (v) { return +v < +y; }).pop() || ""; }
+function skSn(kod, i) { var m = /(\d+)\s*$/.exec(kod || ""); return m ? +m[1] : i + 1; }
 function skStratTbl(y, q) {
-  $("skH").innerHTML = "<tr><th>Bil</th><th>Sub SKU</th><th>Unit</th><th>Sasaran</th><th>Kumpulan / pegawai terlibat</th><th>Pencapaian Sebenar (HRMIS)</th><th>Nota</th><th></th></tr>";
-  var S = skStrat(y), h = "", tot = 0;
-  S.forEach(function (s) { var I = skStratItems(y, s.KOD, q); if (!I.length) return; tot += I.length;
-    h += '<tr><td colspan="8" style="background:var(--grnbg)"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:baseline">' + skCell(s.KOD, 1) + skCell(s.SKU, 1) + (s.RUJUKAN ? '<span class="small">' + esc(s.RUJUKAN) + "</span>" : "") + '<span class="small" style="margin-left:auto">' + I.length + " sub SKU</span></div></td></tr>";
-    h += I.map(function (it, i) { return "<tr><td>" + (i + 1) + "</td><td>" + skCell(it.SUB_SKU) + "</td><td>" + skCell(it.UNIT) + "</td><td>" + skCell(it.SAS, 1) + '</td><td class="small">' + esc(it.KUMP) + "</td><td>" + skCell(it.FORMULA) + "</td><td>" + skCell(it.NOTA) + "</td><td></td></tr>"; }).join(""); });
-  $("skB").innerHTML = h || '<tr><td colspan="8" class="small">Tiada SKU.</td></tr>';
-  $("skInfo").textContent = S.length + " strategi, " + tot + " sub SKU (sub SKU yang sama bagi beberapa kumpulan digabung). Klik teks untuk salin ke HRMIS.";
+  $("skH").innerHTML = '<tr><th style="width:44px">Bil.</th><th>Senarai SKU / Sub SKU</th><th style="width:90px">Unit / Sasaran</th><th style="width:40%">Pegawai bertanggungjawab</th></tr>';
+  var S = skStrat(y), h = "", tot = 0, memo = {}, kos = 0, bar = 0, ob = $("skBaru").checked, py = skPrevY(y);
+  S.forEach(function (s, si) { var I = skStratItems(y, s.KOD, q, memo), n = skSn(s.KOD, si); bar += I.filter(function (it) { return it.BARU; }).length; if (ob) I = I.filter(function (it) { return it.BARU; }); if (!I.length) return; tot += I.length;
+    h += '<tr><td style="background:var(--grnbg);font-weight:700">' + n + '.0</td><td colspan="3" style="background:var(--grnbg)">' + skCell("STRATEGI " + n + " (S" + n + ") - " + String(s.SKU || "").toUpperCase(), 1) + '<div class="small">' + esc(s.KOD + (s.RUJUKAN ? " · " + s.RUJUKAN : "")) + "</div></td></tr>";
+    h += I.map(function (it, i) { var id = "skp" + n + "_" + i; if (!it.P.length) kos++;
+      return "<tr><td>" + n + "." + (i + 1) + "</td><td>" + (it.BARU ? '<span class="tag t-amb">Baru / berubah</span> ' : "") + skCell(it.SUB_SKU, 1) + (it.FORMULA ? '<div class="small" style="margin-top:4px">' + skCell(it.FORMULA) + "</div>" : "") + (it.NOTA ? '<div class="small">' + skCell("NOTA: " + it.NOTA) + "</div>" : "") + '</td><td>' + esc(it.UNIT || "") + "<br><b>" + esc(it.SASARAN == null ? "" : it.SASARAN) + "</b></td>" +
+        '<td><div class="small">' + (it.OWN ? '<span class="tag t-ok">Ditetapkan sendiri' + (it.OWN !== "simpan" ? " (" + esc(it.OWN.replace("simpan ", "")) + ")" : "") + "</span> " : "Ikut kumpulan: " + esc(it.KUMP) + " ") + '<button class="b2 sm" data-sk="' + esc(it.KEY) + '" data-sl="' + esc(it.SUB_SKU) + '" data-sp="' + esc(it.P.join(",")) + '">Ubah pegawai</button></div>' + (it.P.length ? '<a class="lnk" data-tg="' + id + '">[Senarai pegawai (' + it.P.length + ")]</a>" + '<ol class="hide skpl" id="' + id + '">' + it.P.map(function (p) { return "<li>" + skCell(skNm(p)) + "</li>"; }).join("") + "</ol>" : '<span style="color:var(--red)">Tiada pegawai. Tekan Ubah pegawai.</span>') + "</td></tr>"; }).join(""); });
+  $("skB").innerHTML = h || '<tr><td colspan="4" class="small">Tiada SKU.</td></tr>';
+  $("skInfo").textContent = S.length + " strategi, " + tot + " sub SKU" + (kos ? ", " + kos + " sub SKU belum ada pegawai" : "") + (py ? ", " + bar + " sub SKU baru/berubah berbanding " + py + " (semak pegawai)" : "") + ". Klik teks untuk salin ke HRMIS.";
 }
+
+/* --- Tetapkan pegawai ikut kumpulan --- */
+var SKP = {k: null, sel: []};
+function skPgTbl() {
+  var y = $("skY").value, memo = {}, K = skKumps(y), all = [];
+  $("skPgY").textContent = y;
+  $("skPgB").innerHTML = K.map(function (k) { var r = skPeg(y, k, memo); if (k !== "PELAKSANA - SEMUA") r.ids.forEach(function (i) { if (all.indexOf(i) < 0) all.push(i); });
+    var tag = r.src === "auto" ? '<span class="tag t-amb">Cadangan auto</span>' : r.src === "gabung" ? '<span class="tag t-mut">Gabungan semua pelaksana</span>' : '<span class="tag t-ok">' + (r.src === "simpan" ? "Disimpan" : "Ikut " + r.src.replace("simpan ", "")) + "</span>";
+    return "<tr><td><b>" + esc(skKn(k)) + "</b><br>" + tag + '</td><td class="small">' + (r.ids.length ? r.ids.slice().sort(skOrd).map(function (i) { return esc((skSt(i) || {}).NAMA); }).join(", ") : '<span style="color:var(--red)">Tiada pegawai</span>') + "</td><td>" + r.ids.length + "</td><td>" + (k === "PELAKSANA - SEMUA" ? "" : '<button class="b2 sm" data-pk="' + esc(k) + '">Ubah</button>') + "</td></tr>"; }).join("");
+  var tiada = (SK.staf || []).filter(skOn).filter(function (s) { return all.indexOf(s.ID) < 0; });
+  $("skPgN").innerHTML = tiada.length ? "<b>" + tiada.length + " staf aktif belum ada dalam mana-mana kumpulan:</b> " + tiada.map(function (s) { return esc(s.NAMA + " (" + s.JAWATAN + ")"); }).join(", ") : "Semua staf aktif sudah ada kumpulan.";
+}
+function skPick(k, lbl, ids) {
+  var y = $("skY").value; SKP.k = k; SKP.sub = !!lbl; SKP.sel = (ids || skPeg(y, k).ids).slice();
+  $("skPkH").textContent = lbl ? "Pegawai untuk sub SKU: " + lbl + " (" + y + ")" : "Pegawai untuk " + skKn(k) + " (" + y + ")";
+  $("skPkA").textContent = lbl ? "Guna ikut kumpulan" : "Guna cadangan auto"; $("skPkQ").value = ""; $("skPkMsg").textContent = ""; skPkList();
+  $("skPk").classList.remove("hide"); $("skPk").scrollIntoView({behavior: "smooth", block: "start"});
+}
+function skPkList() {
+  var q = $("skPkQ").value.trim().toLowerCase(), S = (SK.staf || []).filter(skOn).filter(function (s) { return !q || (s.NAMA + " " + s.JAWATAN + " " + s.JABATAN).toLowerCase().indexOf(q) >= 0; })
+    .sort(function (a, b) { var x = SKP.sel.indexOf(b.ID) >= 0, w = SKP.sel.indexOf(a.ID) >= 0; return (x - w) || String(a.JABATAN).localeCompare(String(b.JABATAN)) || (p3Gn(b) - p3Gn(a)) || String(a.NAMA).localeCompare(String(b.NAMA)); });
+  $("skPkL").innerHTML = S.map(function (s) { return '<label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:0;padding:5px 2px;border-bottom:1px solid var(--bd)"><input type="checkbox" style="width:auto" data-sid="' + esc(s.ID) + '"' + (SKP.sel.indexOf(s.ID) >= 0 ? " checked" : "") + "><span>" + esc(s.NAMA) + '<br><span class="small">' + esc(s.JAWATAN + " · " + (s.GRED || "-") + " · " + s.JABATAN) + "</span></span></label>"; }).join("") || '<div class="small">Tiada staf.</div>';
+  $("skPkC").textContent = SKP.sel.length + " dipilih";
+}
+async function skPkSave(auto) {
+  var y = $("skY").value, m = $("skPkMsg"); m.textContent = "Menyimpan...";
+  try { await call("skuPeg", {tahun: y, kumpulan: SKP.k, staf: SKP.sel.join(","), auto: auto ? 1 : 0});
+    SK.peg = (SK.peg || []).filter(function (p) { return !(+p.TAHUN === +y && p.KUMPULAN === SKP.k); });
+    if (!auto) SK.peg.push({TAHUN: +y, KUMPULAN: SKP.k, STAF: SKP.sel.join(",")});
+    $("skPk").classList.add("hide"); if (!$("skPg").classList.contains("hide")) skPgTbl(); if (skK() === "STRAT") skTbl(); toast(SKP.sub ? "Pegawai sub SKU disimpan." : "Pegawai " + skKn(SKP.k) + " disimpan."); }
+  catch (x) { m.textContent = x.message === "bad" ? "Apps Script belum dikemas kini (tampal Code.gs baharu & Deploy > New version)." : x.message; }
+}
+$("skPeg").onclick = function () { var c = $("skPg"); c.classList.toggle("hide"); if (!c.classList.contains("hide")) { skPgTbl(); c.scrollIntoView({behavior: "smooth", block: "start"}); } };
+$("skPgX").onclick = function () { $("skPg").classList.add("hide"); $("skPk").classList.add("hide"); };
+$("skPgB").onclick = function (e) { var b = e.target.closest("button[data-pk]"); if (b) skPick(b.dataset.pk); };
+$("skPkQ").oninput = skPkList;
+$("skPkL").onchange = function (e) { var c = e.target; if (!c.dataset.sid) return; var i = SKP.sel.indexOf(c.dataset.sid); if (c.checked && i < 0) SKP.sel.push(c.dataset.sid); if (!c.checked && i >= 0) SKP.sel.splice(i, 1); $("skPkC").textContent = SKP.sel.length + " dipilih"; };
+$("skPkS").onclick = function () { skPkSave(false); };
+$("skPkA").onclick = function () { if (confirm(SKP.sub ? "Buang tetapan sendiri dan guna semua pegawai ikut kumpulan untuk sub SKU ini?" : "Buang tetapan dan guna cadangan auto (ikut jawatan) untuk " + skKn(SKP.k) + "?")) skPkSave(true); };
+$("skPkAll").onclick = function () { [].forEach.call($("skPkL").querySelectorAll("input[data-sid]"), function (c) { c.checked = true; if (SKP.sel.indexOf(c.dataset.sid) < 0) SKP.sel.push(c.dataset.sid); }); $("skPkC").textContent = SKP.sel.length + " dipilih"; };
+$("skPkNone").onclick = function () { SKP.sel = []; skPkList(); };
+$("skPkX").onclick = function () { $("skPk").classList.add("hide"); };
 
 /* --- Muat naik Excel SKU --- */
 function skCl(v) { return v == null ? "" : String(v).replace(/\r/g, "").replace(/[ \t ]+/g, " ").replace(/ *\n */g, "\n").trim(); }
@@ -1257,11 +1348,12 @@ $("skuGo").onclick = async function () {
 
 function skReport() {
   var y = $("skY").value, k = skK();
-  if (k === "STRAT") { var HS = ["Bil", "Sub SKU", "Unit", "Sasaran", "Kumpulan / pegawai", "Pencapaian Sebenar (HRMIS)", "Nota"], o = "", xr = [], tot = 0;
-    skStrat(y).forEach(function (s) { var I = skStratItems(y, s.KOD, ""); if (!I.length) return; tot += I.length;
-      o += "<h3>" + esc(s.KOD + " · " + s.SKU + (s.RUJUKAN ? " (" + s.RUJUKAN + ")" : "")) + "</h3>" + tbl(HS, I.map(function (it, i) { return [i + 1, it.SUB_SKU, it.UNIT, it.SAS, it.KUMP, it.FORMULA, it.NOTA].map(function (c, j) { return j >= 1 ? {h: '<div style="white-space:pre-wrap">' + esc(c == null ? "" : c) + "</div>"} : c; }); }));
-      I.forEach(function (it, i) { xr.push([s.KOD, s.SKU, s.RUJUKAN, i + 1, it.SUB_SKU, it.UNIT, it.SAS, it.KUMP, it.FORMULA, it.NOTA]); }); });
-    return {title: "SKU AGENSI IKUT STRATEGI TAHUN " + y, sub: tot + " sub SKU", body: o, html: o, xh: ["Kod", "SKU (strategi)", "Rujukan PSM", "Bil", "Sub SKU", "Unit", "Sasaran", "Kumpulan / pegawai", "Pencapaian Sebenar (HRMIS)", "Nota"], xr: xr}; }
+  if (k === "STRAT") { var HS = ["Bil.", "Sub SKU", "Unit", "Sasaran", "Pegawai bertanggungjawab", "Pencapaian Sebenar (HRMIS)", "Nota"], o = "", xr = [], tot = 0, memo = {};
+    skStrat(y).forEach(function (s, si) { var I = skStratItems(y, s.KOD, "", memo), n = skSn(s.KOD, si); if (!I.length) return; tot += I.length; var T = "STRATEGI " + n + " (S" + n + ") - " + String(s.SKU || "").toUpperCase();
+      o += "<h3>" + esc(n + ".0 " + T) + '</h3><div class="small">' + esc(s.KOD + (s.RUJUKAN ? " · " + s.RUJUKAN : "")) + "</div>" + tbl(HS, I.map(function (it, i) { var pg = it.P.map(function (p, j) { return (j + 1) + ". " + skNm(p); }).join("\n") || "(tiada pegawai)";
+        return [n + "." + (i + 1), it.SUB_SKU, it.UNIT, it.SASARAN, pg + "\nKumpulan: " + it.KUMP, it.FORMULA, it.NOTA].map(function (c, j) { return j >= 1 ? {h: '<div style="white-space:pre-wrap">' + esc(c == null ? "" : c) + "</div>"} : c; }); }));
+      I.forEach(function (it, i) { xr.push([n + ".0", T, s.KOD, n + "." + (i + 1), it.SUB_SKU, it.UNIT, it.SASARAN, it.P.map(function (p, j) { return (j + 1) + ". " + skNm(p); }).join("\n"), it.KUMP, it.FORMULA, it.NOTA]); }); });
+    return {title: "SKU AGENSI IKUT STRATEGI TAHUN " + y, sub: tot + " sub SKU", body: o, html: o, xh: ["Bil.", "Strategi", "Kod", "Bil. Sub", "Sub SKU", "Unit", "Sasaran", "Pegawai bertanggungjawab", "Kumpulan", "Pencapaian Sebenar (HRMIS)", "Nota"], xr: xr}; }
   var R = skList(y, k), H = ["Bil", "Kod", "SKU", "Sub SKU", "Unit", "Sasaran", "Pencapaian Sebenar (HRMIS)", "Nota"];
   var G = R.map(function (r) { return r.KUMPULAN; }).filter(function (g, i, a) { return a.indexOf(g) === i; }), out = "", n = 0;
   var row = function (r, i) { return [i, r.KOD, r.SKU, r.SUB_SKU, r.UNIT, r.SASARAN, r.FORMULA, r.NOTA]; };
