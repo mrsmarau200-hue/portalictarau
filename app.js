@@ -102,7 +102,7 @@ function show(id) { ["vLogin", "vPw", "vApp"].forEach(function (v) { $(v).classL
 function enter() { show("vApp"); go("dash"); load(true).catch(function (e) { toast(e.message); }); }
 function logout(lost) {
   if (TOKEN && !lost) api({action: "logout", token: TOKEN}).catch(function () {});
-  TOKEN = ""; USER = null; VER = ""; P3.ok = false; P3.err = 0; P3.built = ""; P3.tetapan = []; P3.staf = []; P3.nilai = []; P3.edit = null; KL.key = null; KL.dec = {}; KL.loaded = false; KL.rows = []; try { sessionStorage.removeItem("tok"); } catch (e) {}
+  TOKEN = ""; USER = null; VER = ""; P3.ok = false; P3.err = 0; P3.built = ""; P3.n2 = null; P3.tetapan = []; P3.staf = []; P3.nilai = []; P3.edit = null; KL.key = null; KL.dec = {}; KL.loaded = false; KL.rows = []; try { sessionStorage.removeItem("tok"); } catch (e) {}
   show("vLogin"); if (lost) toast("Sesi tamat. Sila log masuk semula.");
 }
 $("hout").onclick = $("sout").onclick = function () { logout(false); };
@@ -625,7 +625,7 @@ $("uSave").onclick = async function () {
 };
 
 /* ---------- P3P / Nilai Sepunya (Google Sheet berasingan) ---------- */
-var P3 = {staf: [], nilai: [], tetapan: [], ok: false, busy: false, err: 0, tab: "rek", edit: null, sEdit: null, built: ""};
+var P3 = {staf: [], nilai: [], tetapan: [], n2: null, n3: null, ok: false, busy: false, err: 0, tab: "rek", edit: null, sEdit: null, built: ""};
 var P3KAT = ["Pengurusan Tertinggi", "Ketua Jabatan", "Guru", "Staf"];
 var P3NM = {PPP: "Pegawai Penilai Pertama (PPP)", PRS2: "Pegawai Rakan Sekerja (PRS2)", PRS3: "Pegawai Bawah Seliaan (PRS3)"};
 function p3S(id) { return P3.staf.find(function (s) { return s.ID === id; }); }
@@ -635,7 +635,8 @@ function p3Ids(n, r) { return p3L(n[r]).filter(Boolean); }
 function p3All(n) { return [n.PPP].concat(p3Ids(n, "PRS2"), p3Ids(n, "PRS3")).filter(Boolean); }
 function p3Y() { return +$("p3Y").value || new Date().getFullYear(); }
 function p3Bil(y) { var t = P3.tetapan.find(function (x) { return +x.TAHUN === y; }), d = y <= 2026 ? 3 : 1; return {prs2: t && +t.BIL_PRS2 || d, prs3: t && +t.BIL_PRS3 || d}; }
-function p3Slots() { var b = p3Bil(p3Y()), o = [{r: "PPP", i: 0}]; for (var i = 0; i < b.prs2; i++) o.push({r: "PRS2", i: i}); for (i = 0; i < b.prs3; i++) o.push({r: "PRS3", i: i}); return o; }
+function p3Def() { var b = p3Bil(p3Y()); P3.n2 = b.prs2; P3.n3 = b.prs3; }
+function p3Slots() { if (P3.n2 == null) p3Def(); var o = [{r: "PPP", i: 0}]; for (var i = 0; i < P3.n2; i++) o.push({r: "PRS2", i: i}); for (i = 0; i < P3.n3; i++) o.push({r: "PRS3", i: i}); return o; }
 function p3Aktif() { return P3.staf.filter(function (s) { return s.STATUS !== "Tidak Aktif"; }); }
 function p3Ikut(k) { return p3Aktif().filter(function (s) { return !k ? true : (k === "Pengurusan Tertinggi" || k === "Ketua Jabatan") ? s.PERANAN === k : s.KATEGORI === k; }).sort(function (a, b) { return a.NAMA.localeCompare(b.NAMA, "ms"); }); }
 function p3Rek() { var y = p3Y(); return P3.nilai.filter(function (n) { return +n.TAHUN === y; }); }
@@ -659,13 +660,16 @@ function rP3p() {
     .map(function (x) { return '<div class="st' + (x[3] ? " ck" : "") + '" data-s="' + x[3] + '" style="--c:' + x[2] + '"><b>' + x[1] + "</b><span>" + x[0] + "</span></div>"; }).join("");
   p3Build(); p3Form(); p3Tbl(); p3Stat(); p3Staf();
 }
-function p3Build() {
-  var b = p3Bil(p3Y()), key = p3Y() + "/" + b.prs2 + "/" + b.prs3; if (P3.built === key) return;
-  var keep = {}; $("p3Pen").querySelectorAll("select").forEach(function (s) { keep[s.id] = s.value; });
-  $("p3Pen").innerHTML = p3Slots().map(function (x) { var k = x.r + x.i, lbl = x.r === "PPP" ? "PPP" : x.r + " (" + (x.i + 1) + ")";
-    return '<div class="pk"><b>' + lbl + '</b><div><label>Kategori</label><select id="p3K_' + k + '" class="p3k">' + P3KAT.map(function (c) { return "<option>" + c + "</option>"; }).join("") + '</select></div><div><label>' + P3NM[x.r] + (x.r === "PRS3" ? " (jika ada)" : " *") + '</label><select id="p3N_' + k + '" class="p3n"></select></div></div>'; }).join("");
+function p3Build(keep) {
+  var key = p3Y() + "/" + P3.n2 + "/" + P3.n3; if (P3.built === key && !keep) return;
+  if (!keep) { keep = {}; $("p3Pen").querySelectorAll("select").forEach(function (s) { keep[s.id] = s.value; }); }
+  var S = p3Slots();
+  $("p3Pen").innerHTML = S.map(function (x) { var k = x.r + x.i, lbl = x.r === "PPP" ? "PPP" : x.r + " (" + (x.i + 1) + ")";
+    var del = x.r === "PPP" || (x.r === "PRS2" && P3.n2 <= 1) ? "" : '<button type="button" class="b2 sm red" data-del="' + k + '" title="Buang ruang ini" style="margin-top:6px">&#10005; Buang</button>';
+    return '<div class="pk"><b>' + lbl + del + '</b><div><label>Kategori</label><select id="p3K_' + k + '" class="p3k">' + P3KAT.map(function (c) { return "<option>" + c + "</option>"; }).join("") + '</select></div><div><label>' + P3NM[x.r] + (x.r === "PRS3" ? " (jika ada)" : " *") + '</label><select id="p3N_' + k + '" class="p3n"></select></div></div>'; }).join("") +
+    '<div class="bar" style="margin:10px 0 0"><button type="button" class="b2 sm" id="p3Add2"' + (P3.n2 >= 5 ? " disabled" : "") + '>+ Tambah PRS2</button><button type="button" class="b2 sm" id="p3Add3"' + (P3.n3 >= 5 ? " disabled" : "") + '>+ Tambah PRS3</button><span class="small">Bilangan lalai tahun ' + p3Y() + ': ' + p3Bil(p3Y()).prs2 + ' PRS2, ' + p3Bil(p3Y()).prs3 + ' PRS3</span></div>';
   p3Slots().forEach(function (x) { var k = x.r + x.i; $("p3K_" + k).value = keep["p3K_" + k] || (x.r === "PPP" ? "Ketua Jabatan" : "Guru"); });
-  P3.built = key; p3Form();
+  P3.built = p3Y() + "/" + P3.n2 + "/" + P3.n3; p3Form();
   p3Slots().forEach(function (x) { var k = x.r + x.i; if (keep["p3N_" + k]) $("p3N_" + k).value = keep["p3N_" + k]; });
 }
 function p3Opt(sel, list, blank, mark) {
@@ -684,15 +688,16 @@ function p3Form() {
   $("p3FH").textContent = P3.edit ? "Kemas kini rekod: " + p3Nm(P3.edit.PYD) : "Daftar PYD dan Penilai";
 }
 function p3Fill(n) {
-  P3.edit = n; $("p3PK").value = ""; P3.built = ""; $("p3Pen").innerHTML = ""; p3Build();
+  P3.edit = n; $("p3PK").value = ""; P3.built = ""; $("p3Pen").innerHTML = "";
+  P3.n2 = Math.max(1, p3Ids(n, "PRS2").length); P3.n3 = p3Ids(n, "PRS3").length; p3Build();
   var S = p3Slots(), ids = {PPP: [n.PPP], PRS2: p3L(n.PRS2), PRS3: p3L(n.PRS3)}, kat = {PPP: [n.PPP_KAT], PRS2: p3L(n.PRS2_KAT), PRS3: p3L(n.PRS3_KAT)};
   S.forEach(function (x) { var id = ids[x.r][x.i], s = p3S(id); $("p3K_" + x.r + x.i).value = kat[x.r][x.i] || (s ? (s.PERANAN || s.KATEGORI) : x.r === "PPP" ? "Ketua Jabatan" : "Guru"); $("p3N_" + x.r + x.i).value = ""; });
   p3Form(); $("p3PYD").value = n.PYD; p3Form();
   S.forEach(function (x) { $("p3N_" + x.r + x.i).value = ids[x.r][x.i] || ""; }); p3Form();
   $("p3Msg").textContent = ""; $("p3FH").scrollIntoView({behavior: "smooth", block: "center"});
 }
-function p3Reset() { P3.edit = null; $("p3PYD").value = ""; $("p3Pen").querySelectorAll(".p3n").forEach(function (s) { s.value = ""; }); }
-function p3Clear() { p3Reset(); $("p3Msg").textContent = ""; p3Form(); }
+function p3Reset() { P3.edit = null; p3Def(); P3.built = ""; $("p3PYD").value = ""; $("p3Pen").querySelectorAll(".p3n").forEach(function (s) { s.value = ""; }); }
+function p3Clear() { p3Reset(); $("p3Msg").textContent = ""; p3Build({}); }
 function p3Rows() {
   var q = $("p3q").value.trim().toLowerCase();
   return p3Rek().map(function (n) { var s = p3S(n.PYD) || {}; return {n: n, nm: s.NAMA || n.PYD}; })
@@ -734,13 +739,28 @@ $("p3Y").onchange = function () { p3Reset(); $("p3Msg").textContent = ""; $("p3B
 $("p3Re").onclick = function () { P3.ok = false; P3.err = 0; p3Load(); };
 $("p3SetB").onclick = async function () {
   var y = p3Y(), d = {TAHUN: y, BIL_PRS2: +$("p3B2").value, BIL_PRS3: +$("p3B3").value};
-  try { await call("p3pSet", {data: d}); P3.tetapan = P3.tetapan.filter(function (t) { return +t.TAHUN !== y; }).concat([d]); rP3p(); toast("Tetapan " + y + ": " + d.BIL_PRS2 + " PRS2, maksimum " + d.BIL_PRS3 + " PRS3."); } catch (x) { toast(x.message); }
+  try { await call("p3pSet", {data: d}); P3.tetapan = P3.tetapan.filter(function (t) { return +t.TAHUN !== y; }).concat([d]); if (!P3.edit) { p3Def(); P3.built = ""; } rP3p(); toast("Tetapan " + y + ": " + d.BIL_PRS2 + " PRS2, maksimum " + d.BIL_PRS3 + " PRS3."); } catch (x) { toast(x.message); }
 };
 $("p3Tabs").onclick = function (e) { var b = e.target.closest("button"); if (b) { P3.tab = b.dataset.t; rP3p(); } };
 $("p3Stats").onclick = function (e) { var c = e.target.closest(".st"); if (c && c.dataset.s === "bl") p3Belum(); if (c && c.dataset.s === "ok") { P3.tab = "rek"; rP3p(); $("p3B").scrollIntoView({behavior: "smooth"}); } };
 $("p3BlX").onclick = function () { $("p3Bl").classList.add("hide"); };
 $("p3BlB").onclick = function (e) { var b = e.target.closest("[data-p]"); if (!b) return; P3.tab = "rek"; p3Reset(); $("p3PK").value = ""; rP3p(); $("p3PYD").value = b.dataset.p; p3Form(); $("p3FH").scrollIntoView({behavior: "smooth", block: "center"}); };
 $("p3PK").onchange = p3Form; $("p3PYD").onchange = p3Form; $("p3Pen").onchange = p3Form;
+function p3Shift(r, i) {
+  // buang ruang r ke-i dan anjak nilai di bawahnya ke atas
+  var n = r === "PRS2" ? P3.n2 : P3.n3, keep = {};
+  $("p3Pen").querySelectorAll("select").forEach(function (s) { keep[s.id] = s.value; });
+  for (var j = i; j < n - 1; j++) { keep["p3K_" + r + j] = keep["p3K_" + r + (j + 1)]; keep["p3N_" + r + j] = keep["p3N_" + r + (j + 1)]; }
+  delete keep["p3K_" + r + (n - 1)]; delete keep["p3N_" + r + (n - 1)];
+  if (r === "PRS2") P3.n2--; else P3.n3--;
+  P3.built = ""; p3Build(keep);
+}
+$("p3Pen").onclick = function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  if (b.id === "p3Add2" && P3.n2 < 5) { P3.n2++; P3.built = ""; p3Build(); }
+  else if (b.id === "p3Add3" && P3.n3 < 5) { P3.n3++; P3.built = ""; p3Build(); }
+  else if (b.dataset.del) { var m = /^(PRS2|PRS3)(\d)$/.exec(b.dataset.del); if (m) p3Shift(m[1], +m[2]); }
+};
 $("p3Clr").onclick = p3Clear;
 $("p3q").oninput = p3Tbl;
 $("p3Save").onclick = async function () {
@@ -749,7 +769,7 @@ $("p3Save").onclick = async function () {
   m.className = "msg";
   if (!d.PYD) { m.textContent = "Pilih nama PYD."; return; }
   if (!d.PPP) { m.textContent = "PPP wajib dipilih."; return; }
-  if (d.PRS2.some(function (x) { return !x; })) { m.textContent = "Tahun " + d.TAHUN + " perlukan " + d.PRS2.length + " PRS2. Sila lengkapkan semua."; return; }
+  if (d.PRS2.some(function (x) { return !x; })) { m.textContent = "Sila isi semua ruang PRS2, atau buang ruang PRS2 yang tidak perlu."; return; }
   var p = [d.PPP].concat(d.PRS2, d.PRS3).filter(Boolean);
   if (p.length !== new Set(p).size) { m.textContent = "Penilai yang sama tidak boleh dipilih lebih dari sekali."; return; }
   var ada = p3Rek().find(function (n) { return n.PYD === d.PYD; });

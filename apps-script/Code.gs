@@ -564,15 +564,15 @@ function p3pSave_(u, d) {
   var y = Number(d.TAHUN), sh = p3pSh_('PENILAIAN'), st = p3pSh_('STAF'), ids = {};
   read_(st).forEach(function (r) { ids[r.ID] = r; });
   if (!(y >= 2020 && y <= 2100)) return {ok:false, error:'Tahun tidak sah'};
-  var n = p3pBil_(y), kat = function (k) { return P3P_KAT[k] ? k : ''; };
+  var kat = function (k) { return P3P_KAT[k] ? k : ''; };
   var p2 = p3pList_(d.PRS2), k2 = p3pList_(d.PRS2_KAT), p3 = p3pList_(d.PRS3), k3 = p3pList_(d.PRS3_KAT);
   var prs2 = [], kat2 = [], prs3 = [], kat3 = [];
   p2.forEach(function (x, i) { if (x) { prs2.push(x); kat2.push(kat(k2[i])); } });
   p3.forEach(function (x, i) { if (x) { prs3.push(x); kat3.push(kat(k3[i])); } });
   if (!ids[d.PYD]) return {ok:false, error:'Pilih PYD'};
   if (!ids[d.PPP]) return {ok:false, error:'Pilih PPP'};
-  if (prs2.length !== n.prs2) return {ok:false, error:'Tahun ' + y + ' perlukan ' + n.prs2 + ' PRS2'};
-  if (prs3.length > n.prs3) return {ok:false, error:'Tahun ' + y + ' maksimum ' + n.prs3 + ' PRS3'};
+  if (prs2.length < 1 || prs2.length > 5) return {ok:false, error:'PRS2 mesti antara 1 hingga 5 orang'};
+  if (prs3.length > 5) return {ok:false, error:'PRS3 maksimum 5 orang'};
   var all = [d.PPP].concat(prs2, prs3);
   if (all.some(function (x) { return !ids[x]; })) return {ok:false, error:'Nama penilai tidak sah'};
   if (all.indexOf(d.PYD) >= 0) return {ok:false, error:'PYD tidak boleh menilai diri sendiri'};
