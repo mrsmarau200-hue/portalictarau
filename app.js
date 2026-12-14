@@ -752,10 +752,10 @@ function p3Count(skip) {
   return Object.keys(c).map(function (id) { var v = c[id]; return {id: id, v: v, t: v[0] + v[1] + v[2]}; }).sort(function (a, b) { return b.t - a.t || p3Nm(a.id).localeCompare(p3Nm(b.id), "ms"); });
 }
 function p3AnRows() {
-  // semua staf aktif (termasuk yang tiada lantikan) + penilai luar yang dilantik
+  // semua staf aktif MRSM Arau (termasuk yang tiada lantikan); penilai luar tidak dimasukkan
   var C = {}; p3Count().forEach(function (r) { C[r.id] = r.v; });
   var ids = p3Aktif().map(function (s) { return s.ID; }).filter(function (i) { return p3Jab(i) !== "LUAR MRSM ARAU"; });
-  Object.keys(C).forEach(function (i) { if (ids.indexOf(i) < 0) ids.push(i); });
+  Object.keys(C).forEach(function (i) { if (ids.indexOf(i) < 0 && p3Jab(i) !== "LUAR MRSM ARAU") ids.push(i); }); // penilai luar MRSM tidak dikira beban
   return ids.map(function (i) { var v = C[i] || [0, 0, 0]; return {id: i, jb: p3Jab(i), v: v, p: v[1] + v[2], t: v[0] + v[1] + v[2]}; });
 }
 function p3Stat() {
@@ -785,6 +785,7 @@ function p3AnRep(all) {
   var L = all ? p3AnRows() : p3AnList(), seen = {}, ord = [];
   R.forEach(function (r) { if (!seen[r.n.PYD]) { seen[r.n.PYD] = 1; ord.push(r.n.PYD); } });
   if (all) { L.forEach(function (r) { if (!seen[r.id]) { seen[r.id] = 1; ord.push(r.id); } }); } else ord = L.map(function (r) { return r.id; });
+  ord = ord.filter(function (id) { return p3Jab(id) !== "LUAR MRSM ARAU"; });
   var H = ["NO.", "JABATAN", "NAMA", "JAWATAN", "PYD", "PPP"], hc = ["404040", "404040", "404040", "404040", "404040", "2F5597"];
   for (i = 1; i <= n2; i++) { H.push(n2 > 1 ? "PRS2 (" + i + ")" : "PRS2"); hc.push("ED7D31"); }
   for (i = 1; i <= n3; i++) { H.push(n3 > 1 ? "PRS3 (" + i + ")" : "PRS3"); hc.push("548235"); }
