@@ -151,10 +151,10 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
    <div class="card hide" id="p3Bl"><div class="hd" style="display:flex;justify-content:space-between"><h2 id="p3BlH" style="margin:0">Belum selesai</h2><button class="x" id="p3BlX">&times;</button></div><div class="wrap"><table><thead><tr><th>Bil</th><th>Nama</th><th>Gred</th><th>Kategori</th><th>Jabatan</th><th></th></tr></thead><tbody id="p3BlB"></tbody></table></div></div>
    <div class="tabs" id="p3Tabs"><button data-t="rek" class="on">Rekod Penilaian</button><button data-t="stf">Pengurusan Nama Staf / Guru</button></div>
    <div id="p3T-rek">
-    <div class="card"><h2 id="p3FH">Daftar PYD dan Penilai</h2><p class="small" style="margin-top:0">Pilih PYD, kemudian pilih kategori dan nama penilai. Guna butang Tambah / Buang untuk ubah bilangan PRS2 dan PRS3 bagi PYD ini. Semua ruang PRS2 wajib diisi. Satu PYD satu rekod setahun; simpan semula akan mengemas kini rekod sedia ada.</p>
+    <div class="card"><h2 id="p3FH">Daftar PYD dan Penilai</h2><p class="small" style="margin-top:0">Pilih PYD, kemudian pilih kategori dan nama penilai. Peraturan: PRS2 dari jabatan sama dan gred setara; PRS3 dari jabatan lain (PYD DG9: pelaksana pentadbiran gred 2-6). Tekan Isi rawak untuk pilih automatik, atau pilih sendiri. Semua ruang PRS2 wajib diisi. Satu PYD satu rekod setahun; simpan semula akan mengemas kini rekod sedia ada.</p>
      <div class="pk"><b>PYD</b><div><label>Kategori PYD</label><select id="p3PK"><option value="">Semua</option><option>Guru</option><option>Staf</option></select></div><div><label>Nama PYD *</label><select id="p3PYD"></select></div></div>
      <div id="p3Pen"></div>
-     <div class="bar" style="margin-top:14px"><button class="btn" style="margin:0" id="p3Save">Simpan rekod</button><button class="b2" id="p3Clr">Kosongkan</button><button class="b2" id="p3Prn">Cetak / Simpan PDF</button><button class="b2" id="p3Xls">Muat turun Excel</button></div><div class="msg" id="p3Msg"></div></div>
+     <div class="bar" style="margin-top:14px"><button class="btn" style="margin:0" id="p3Save">Simpan rekod</button><button class="b2" id="p3Rnd">&#127922; Isi rawak ikut peraturan</button><button class="b2" id="p3Clr">Kosongkan</button><button class="b2" id="p3Prn">Cetak / Simpan PDF</button><button class="b2" id="p3Xls">Muat turun Excel</button></div><div class="msg" id="p3Msg"></div></div>
     <div class="card"><div class="bar"><div><h2 style="margin:0">Rekod penilaian</h2></div><div style="flex:2;min-width:200px"><label>Carian</label><input id="p3q" placeholder="Nama PYD atau penilai, no. KP..."></div></div>
      <div class="wrap"><table><thead><tr><th>Bil</th><th>PYD</th><th>PPP</th><th>PRS2</th><th>PRS3</th><th>Tarikh</th><th></th></tr></thead><tbody id="p3B"></tbody></table></div></div>
     <div class="card"><h2>Statistik lantikan penilai</h2><p class="small" style="margin-top:0">Bilangan kali seseorang dilantik sebagai PPP, PRS2 atau PRS3 bagi tahun dipilih. Amaran bila jumlah mencapai 5.</p>
@@ -238,6 +238,6 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
 
 <div id="pv" class="hide"><div class="tb"><button class="hbtn" id="pvP">Cetak / Simpan PDF</button><button class="b2" id="pvX">Tutup</button></div><div id="pvB"></div></div>
 <div class="toast hide" id="toast"></div>
-<script src="app.js?v=20261214b"></script>
+<script src="app.js?v=20261214c"></script>
 </body>
 </html>

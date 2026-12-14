@@ -736,6 +736,35 @@ function p3Staf() {
 function p3sReset() { P3.sEdit = null; $("p3SH").textContent = "Tambah staf / guru"; ["p3sNama", "p3sKp", "p3sGred", "p3sJw", "p3sJb"].forEach(function (x) { $(x).value = ""; }); $("p3sKat").value = "Guru"; $("p3sPer").value = ""; $("p3sSt").value = "Aktif"; $("p3sCan").classList.add("hide"); $("p3sMsg").textContent = ""; }
 function p3sData(s) { return {ID: s.ID, NAMA: s.NAMA, NO_KP: s.NO_KP, GRED: s.GRED, KATEGORI: s.KATEGORI, PERANAN: s.PERANAN, JAWATAN: s.JAWATAN, JABATAN: s.JABATAN, STATUS: s.STATUS}; }
 $("p3Y").onchange = function () { p3Reset(); $("p3Msg").textContent = ""; $("p3Bl").classList.add("hide"); rP3p(); };
+
+/* Peraturan pemilihan penilai (MRSM Arau):
+   PRS2 = jabatan sama dengan PYD, gred setara (paling hampir).
+   PRS3 = jabatan lain; PYD gred DG9 dipilih daripada pelaksana (staf pentadbiran) gred 2 hingga 6.
+   Staf sokongan dinilai sesama staf; Pengurusan Tertinggi sesama pengurusan / ketua jabatan. */
+function p3Gn(s) { var m = /(\d+)/.exec((s && s.GRED) || ""); return m ? +m[1] : 0; }
+function p3PT(s) { return s && (s.PERANAN === "Pengurusan Tertinggi"); }
+function p3Pool(pyd, role) {
+  var P = p3S(pyd) || {}, A = p3Aktif().filter(function (s) { return s.ID !== pyd; });
+  if (p3PT(P)) return role === "PRS2" ? A.filter(p3PT) : A.filter(function (s) { return s.PERANAN === "Ketua Jabatan"; });
+  if (P.KATEGORI === "Staf") return A.filter(function (s) { return s.KATEGORI === "Staf" && !p3PT(s); });
+  var guru = A.filter(function (s) { return s.KATEGORI === "Guru" && !p3PT(s); });
+  if (role === "PRS2") { var sj = guru.filter(function (s) { return s.JABATAN === P.JABATAN; }), g = p3Gn(P), md = Math.min.apply(null, sj.map(function (s) { return Math.abs(p3Gn(s) - g); }));
+    return sj.filter(function (s) { return Math.abs(p3Gn(s) - g) === md; }).concat(sj.filter(function (s) { return Math.abs(p3Gn(s) - g) !== md; })); }
+  if (p3Gn(P) === 9) return A.filter(function (s) { return s.KATEGORI === "Staf" && !p3PT(s) && p3Gn(s) >= 2 && p3Gn(s) <= 6; });
+  return guru.filter(function (s) { return s.JABATAN !== P.JABATAN; });
+}
+function p3Beban(y, skip) { var l = {}; P3.nilai.forEach(function (n) { if (+n.TAHUN === y && n.ID !== skip) p3All(n).forEach(function (i) { l[i] = (l[i] || 0) + 1; }); }); return l; }
+function p3Auto(pyd, ppp, k2, k3, pref, load) {
+  // pilih k2 PRS2 dan k3 PRS3 ikut peraturan; utamakan nama tahun lepas (pref) dan beban paling rendah
+  var ex = [pyd, ppp], take = function (role, k) {
+    var pool = p3Pool(pyd, role).map(function (s) { return s.ID; }).filter(function (i) { return ex.indexOf(i) < 0; }), o = [], first = pool;
+    if (role === "PRS2" && pool.length) { var g = p3Gn(p3S(pyd)), d0 = Math.abs(p3Gn(p3S(pool[0])) - g), best = pool.filter(function (i) { return Math.abs(p3Gn(p3S(i)) - g) === d0; }); if (best.length >= k) first = best; }
+    var c = first.filter(function (i) { return ex.indexOf(i) < 0; });
+    while (o.length < k && c.length) { c.sort(function (a, b) { return ((load[a] || 0) - ((pref || []).indexOf(a) >= 0 ? .5 : 0) + Math.random() * .3) - ((load[b] || 0) - ((pref || []).indexOf(b) >= 0 ? .5 : 0) + Math.random() * .3); });
+      var i = c.shift(); o.push(i); ex.push(i); load[i] = (load[i] || 0) + 1; }
+    return o; };
+  return {PRS2: take("PRS2", k2), PRS3: take("PRS3", k3)};
+}
 $("p3Gen").onclick = async function () {
   var y = p3Y(), py = y - 1, b = p3Bil(y), act = {}, cur = {}, load = {};
   P3.staf.forEach(function (s) { act[s.ID] = s.STATUS !== "Tidak Aktif" || /^X/.test(s.ID); });
@@ -743,13 +772,11 @@ $("p3Gen").onclick = async function () {
   var prev = P3.nilai.filter(function (n) { return +n.TAHUN === py && !cur[n.PYD] && act[n.PYD] && (P3.staf.find(function (s) { return s.ID === n.PYD; }) || {}).STATUS !== "Tidak Aktif"; });
   if (!prev.length) { toast(P3.nilai.some(function (n) { return +n.TAHUN === py; }) ? "Semua PYD " + py + " sudah ada rekod " + y + "." : "Tiada rekod tahun " + py + " untuk dijadikan asas."); return; }
   if (!confirm("Jana " + prev.length + " rekod tahun " + y + " daripada susunan " + py + "?\n\nPPP dikekalkan. " + b.prs2 + " PRS2 dan " + b.prs3 + " PRS3 dipilih daripada penilai " + py + " orang itu, diagihkan supaya beban seimbang. Rekod sedia ada " + y + " tidak diubah.")) return;
-  prev.forEach(function (n) { [n.PPP].forEach(function (i) { load[i] = (load[i] || 0) + 1; }); });
-  var pick = function (ids, k, ex) { var c = ids.filter(function (i) { return act[i] && ex.indexOf(i) < 0; }), o = [];
-    while (o.length < k && c.length) { c.sort(function (a, z) { return (load[a] || 0) - (load[z] || 0); }); var i = c.shift(); o.push(i); load[i] = (load[i] || 0) + 1; } return o; };
+  prev.forEach(function (n) { load[n.PPP] = (load[n.PPP] || 0) + 1; });
   var kat = function (i) { var s = p3S(i) || {}; return s.PERANAN || s.KATEGORI || ""; };
   var rows = prev.map(function (n) {
-    var a = pick(p3Ids(n, "PRS2"), b.prs2, [n.PYD, n.PPP]), c = pick(p3Ids(n, "PRS3"), b.prs3, [n.PYD, n.PPP].concat(a));
-    return {TAHUN: y, PYD: n.PYD, PPP: n.PPP, PPP_KAT: n.PPP_KAT || kat(n.PPP), PRS2: a.join(","), PRS2_KAT: a.map(kat).join(","), PRS3: c.join(","), PRS3_KAT: c.map(kat).join(",")};
+    var r = p3Auto(n.PYD, n.PPP, b.prs2, b.prs3, p3Ids(n, "PRS2").concat(p3Ids(n, "PRS3")), load);
+    return {TAHUN: y, PYD: n.PYD, PPP: n.PPP, PPP_KAT: n.PPP_KAT || kat(n.PPP), PRS2: r.PRS2.join(","), PRS2_KAT: r.PRS2.map(kat).join(","), PRS3: r.PRS3.join(","), PRS3_KAT: r.PRS3.map(kat).join(",")};
   }).filter(function (r) { return r.PRS2; });
   $("p3Gen").disabled = true;
   var made = 0;
@@ -784,6 +811,18 @@ $("p3Pen").onclick = function (e) {
   else if (b.dataset.del) { var m = /^(PRS2|PRS3)(\d)$/.exec(b.dataset.del); if (m) p3Shift(m[1], +m[2]); }
 };
 $("p3Clr").onclick = p3Clear;
+$("p3Rnd").onclick = function () {
+  var pyd = $("p3PYD").value, ppp = $("p3N_PPP0").value, m = $("p3Msg"); m.className = "msg";
+  if (!pyd) { m.textContent = "Pilih PYD dahulu."; return; }
+  var ed = P3.edit && P3.edit.PYD === pyd ? P3.edit.ID : (p3Rek().find(function (n) { return n.PYD === pyd; }) || {}).ID;
+  var r = p3Auto(pyd, ppp, P3.n2, P3.n3, [], p3Beban(p3Y(), ed)), kat = function (i) { var s = p3S(i) || {}; return s.PERANAN || s.KATEGORI || "Guru"; };
+  var keep = {p3K_PPP0: $("p3K_PPP0").value, p3N_PPP0: ppp};
+  r.PRS2.forEach(function (i, x) { keep["p3K_PRS2" + x] = kat(i); keep["p3N_PRS2" + x] = i; });
+  r.PRS3.forEach(function (i, x) { keep["p3K_PRS3" + x] = kat(i); keep["p3N_PRS3" + x] = i; });
+  P3.built = ""; p3Build(keep);
+  if (r.PRS2.length < P3.n2 || r.PRS3.length < P3.n3) { m.textContent = "Tidak cukup calon ikut peraturan (contohnya tiada rakan sejabatan). Sila pilih sendiri ruang yang kosong."; return; }
+  m.className = "msg ok"; m.textContent = "Penilai dipilih secara rawak ikut peraturan. Tekan lagi untuk pilihan lain, atau Simpan rekod.";
+};
 $("p3q").oninput = p3Tbl;
 $("p3Save").onclick = async function () {
   var S = p3Slots(), g = function (r, p) { return S.filter(function (x) { return x.r === r; }).map(function (x) { return $(p + x.r + x.i).value; }); };
