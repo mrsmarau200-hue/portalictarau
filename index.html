@@ -30,6 +30,8 @@ input,select,textarea{width:100%;padding:9px;border:1px solid var(--bd);border-r
 .msg{margin-top:10px;font-size:13px;color:var(--red)}.ok{color:var(--grn)}
 .small{font-size:13px;color:var(--mut)}
 .wrap{overflow-x:auto}
+main:has(#v-p3p:not(.hide)),header:has(~main #v-p3p:not(.hide)){max-width:none}
+.p3t{font-size:12px}.p3t th,.p3t td{padding:6px 4px;vertical-align:top}.p3t td{min-width:92px}.p3t td:first-child{min-width:0}.p3t .cp{overflow-wrap:break-word}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
 th{color:var(--mut);font-weight:600;white-space:nowrap;position:sticky;top:0;background:var(--card)}
@@ -157,7 +159,7 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
      <div id="p3Pen"></div>
      <div class="bar" style="margin-top:14px"><button class="btn" style="margin:0" id="p3Save">Simpan rekod</button><button class="b2" id="p3Rnd">&#127922; Isi rawak ikut peraturan</button><button class="b2" id="p3Clr">Kosongkan</button><button class="b2" id="p3Prn">Cetak / Simpan PDF</button><button class="b2" id="p3Xls">Muat turun Excel</button></div><div class="msg" id="p3Msg"></div></div>
     <div class="card"><div class="bar"><div><h2 style="margin:0">Rekod penilaian</h2><div class="small">Format MyPerformance: Nama / No. KP / Gred / Jawatan. Klik mana-mana baris untuk salin.</div></div><div style="flex:2;min-width:200px"><label>Carian</label><input id="p3q" placeholder="Nama PYD atau penilai, no. KP..."></div></div>
-     <div class="wrap"><table><thead id="p3H"></thead><tbody id="p3B"></tbody></table></div></div>
+     <div class="wrap"><table class="p3t"><thead id="p3H"></thead><tbody id="p3B"></tbody></table></div></div>
     <div class="card"><h2>Statistik lantikan penilai</h2><p class="small" style="margin-top:0">Bilangan kali seseorang dilantik sebagai PPP, PRS2 atau PRS3 bagi tahun dipilih. Amaran bila jumlah mencapai 5.</p>
      <div class="wrap"><table><thead><tr><th>Nama</th><th>PPP</th><th>PRS2</th><th>PRS3</th><th>Jumlah</th><th></th></tr></thead><tbody id="p3SB"></tbody></table></div></div>
    </div>
@@ -239,6 +241,6 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
 
 <div id="pv" class="hide"><div class="tb"><button class="hbtn" id="pvP">Cetak / Simpan PDF</button><button class="b2" id="pvX">Tutup</button></div><div id="pvB"></div></div>
 <div class="toast hide" id="toast"></div>
-<script src="app.js?v=20261214k"></script>
+<script src="app.js?v=20261214l"></script>
 </body>
 </html>
