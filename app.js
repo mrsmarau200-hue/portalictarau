@@ -922,19 +922,19 @@ $("p3B").onclick = async function (e) {
   try { await call("p3pDel", {id: n.ID}); P3.nilai = P3.nilai.filter(function (x) { return x.ID !== n.ID; }); if (P3.edit && P3.edit.ID === n.ID) p3Clear(); rP3p(); toast("Rekod dipadam."); } catch (x) { toast(x.message); }
 };
 function p3Report() {
-  var R = p3Rows(), y = p3Y(), C = p3Cols(R), H = ["BIL"].concat(C.h), aoa = [], mg = [], jb = [], out = "", k = 0;
+  var R = p3Rows(), y = p3Y(), C = p3Cols(R), H = ["BIL"].concat(C.h), aoa = [], mg = [], jb = [], gr = [], bk = [], out = "", k = 0;
   R.forEach(function (r) { if (jb.indexOf(r.jb) < 0) jb.push(r.jb); });
   var t = "SENARAI PENILAI P3P NILAI SEPUNYA TAHUN " + y;
   aoa.push([t]); aoa.push(["Jumlah PYD: " + R.length]); aoa.push([]); aoa.push(H);
   jb.forEach(function (j) { var G = R.filter(function (r) { return r.jb === j; });
-    aoa.push([j + " (" + G.length + " orang)"]); mg.push({s: {r: aoa.length - 1, c: 0}, e: {r: aoa.length - 1, c: H.length - 1}});
+    aoa.push([j + " (" + G.length + " orang)"]); gr.push(aoa.length - 1); mg.push({s: {r: aoa.length - 1, c: 0}, e: {r: aoa.length - 1, c: H.length - 1}});
     var rows = "";
     G.forEach(function (r) { k++; var I = C.ids(r.n).map(p3Info), st = aoa.length;
       for (var l = 0; l < 4; l++) aoa.push([l === 0 ? k : ""].concat(I.map(function (v) { return v[l]; })));
-      mg.push({s: {r: st, c: 0}, e: {r: st + 3, c: 0}});
+      mg.push({s: {r: st, c: 0}, e: {r: st + 3, c: 0}}); bk.push([st, st + 3]);
       rows += '<tr><td style="text-align:center;vertical-align:middle">' + k + "</td>" + I.map(function (v) { return v[0] ? "<td><b>" + esc(v[0]) + "</b><br>" + esc(v[1]) + "<br>" + esc(v[2]) + "<br>" + esc(v[3]) + "</td>" : "<td>-</td>"; }).join("") + "</tr>"; });
     out += "<h3>" + esc(j) + " (" + G.length + " orang)</h3><table><thead><tr>" + H.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table>"; });
-  return {title: t, sub: "Jumlah PYD: " + R.length + " · Susunan: Nama / No. KP / Gred / Jawatan", xh: H, xr: [], aoa: aoa, merges: mg,
+  return {title: t, sub: "Jumlah PYD: " + R.length + " · Susunan: Nama / No. KP / Gred / Jawatan", xh: H, xr: [], aoa: aoa, merges: mg, hdr: 3, grp: gr, blk: bk,
     cols: H.map(function (h, i) { return {wch: i === 0 ? 5 : 38}; }), html: out};
 }
 $("p3Prn").onclick = function () { var r = p3Report(); preview(paper(r.title, r.sub, r.html)); };
@@ -1057,14 +1057,38 @@ function report(t) {
   }
 }
 function doPrint(t) { var r = report(t); preview(paper(r.title, r.sub, r.body)); }
-function loadXLSX() { return window.XLSX ? Promise.resolve() : new Promise(function (res, rej) { var s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+function loadJs(u) { return new Promise(function (res, rej) { var s = document.createElement("script"); s.src = u; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+function loadXLSX() { // xlsx-js-style (sokong garisan/warna); jika gagal guna SheetJS biasa
+  return window.XLSX ? Promise.resolve() : loadJs("https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js").catch(function () { return loadJs("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"); }); }
+function xlsStyle(ws, r, nc) {
+  // Garisan & warna: tajuk, kepala lajur, baris kumpulan, dan blok (cth P3P: 4 baris setiap PYD).
+  var A = XLSX.utils.decode_range(ws["!ref"]), th = {style: "thin", color: {rgb: "8A8A8A"}}, md = {style: "medium", color: {rgb: "000000"}};
+  var hdr = r.hdr != null ? r.hdr : 3, grp = r.grp || [], blk = r.blk || [], bOf = {};
+  blk.forEach(function (b) { for (var i = b[0]; i <= b[1]; i++) bOf[i] = b; });
+  for (var R = 0; R <= A.e.r; R++) for (var C = 0; C < nc; C++) {
+    var ref = XLSX.utils.encode_cell({r: R, c: C}), c = ws[ref] || (ws[ref] = {t: "s", v: ""}), st = {font: {name: "Arial", sz: 10}, alignment: {vertical: "top", wrapText: true}};
+    if (R === 0) st = {font: {name: "Arial", sz: 14, bold: true, color: {rgb: "14573B"}}};
+    else if (R < hdr) st = {font: {name: "Arial", sz: 10, italic: true, color: {rgb: "555555"}}};
+    else if (R === hdr) st = {font: {name: "Arial", sz: 10, bold: true, color: {rgb: "FFFFFF"}}, fill: {fgColor: {rgb: "14573B"}}, alignment: {horizontal: "center", vertical: "center", wrapText: true}, border: {top: md, bottom: md, left: th, right: th}};
+    else if (grp.indexOf(R) >= 0) st = {font: {name: "Arial", sz: 10, bold: true, color: {rgb: "14573B"}}, fill: {fgColor: {rgb: "E2F0E8"}}, border: {top: md, bottom: md, left: md, right: md}};
+    else if (bOf[R]) { var b = bOf[R], f = R === b[0];
+      st.border = {left: C === 0 ? md : th, right: C === nc - 1 ? md : th, top: f ? md : undefined, bottom: R === b[1] ? md : undefined};
+      if (!st.border.top) delete st.border.top; if (!st.border.bottom) delete st.border.bottom;
+      if (f && C > 0) st.font.bold = true;
+      if (C === 0) st.alignment = {horizontal: "center", vertical: "center"}; }
+    else if (R > hdr && R <= A.e.r) st.border = {top: th, bottom: th, left: th, right: th};
+    c.s = st;
+  }
+}
 async function doXls(t) {
   var r = typeof t === "string" ? report(t) : t, name = r.title.replace(/[^A-Za-z0-9 ]/g, "").replace(/\s+/g, "_").slice(0, 60) + ".xlsx";
   try {
     await loadXLSX();
-    var ws = XLSX.utils.aoa_to_sheet(r.aoa || [[r.title], [r.sub], []].concat([r.xh], r.xr)), wb = XLSX.utils.book_new();
-    if (r.merges) ws["!merges"] = r.merges;
+    var ws = XLSX.utils.aoa_to_sheet(r.aoa || [[r.title], [r.sub], []].concat([r.xh], r.xr)), wb = XLSX.utils.book_new(), nc = (r.xh || []).length || 1;
+    ws["!merges"] = (r.merges || []).concat([{s: {r: 0, c: 0}, e: {r: 0, c: nc - 1}}, {s: {r: 1, c: 0}, e: {r: 1, c: nc - 1}}]);
     ws["!cols"] = r.cols || r.xh.map(function (h, i) { var m = h.length; r.xr.forEach(function (x) { m = Math.max(m, String(x[i] == null ? "" : x[i]).length); }); return {wch: Math.min(50, m + 2)}; });
+    ws["!rows"] = [{hpt: 24}];
+    try { xlsStyle(ws, r, nc); } catch (x) {}
     XLSX.utils.book_append_sheet(wb, ws, "Laporan"); XLSX.writeFile(wb, name);
   } catch (e) {
     var csv = [r.xh].concat(r.xr).map(function (row) { return row.map(function (c) { c = String(c == null ? "" : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(","); }).join("\r\n");
