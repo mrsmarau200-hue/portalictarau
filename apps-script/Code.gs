@@ -15,7 +15,8 @@ var P3P_SHEET_ID = '1OoykvucMbX3fXKSl5GTyAcSgbAnB9l2SF565VAjKQOA';
 var P3P_COLS = {
   STAF: ['ID','NAMA','NO_KP','GRED','KATEGORI','PERANAN','JAWATAN','JABATAN','NO_GAJI','STATUS','DIKEMASKINI'],
   PENILAIAN: ['ID','TAHUN','PYD','PPP','PPP_KAT','PRS2','PRS2_KAT','PRS3','PRS3_KAT','TARIKH','OLEH'],
-  TETAPAN: ['TAHUN','BIL_PRS2','BIL_PRS3']
+  TETAPAN: ['TAHUN','BIL_PRS2','BIL_PRS3'],
+  SKU: ['ID','TAHUN','KUMPULAN','BIL','PEGAWAI','RUJUKAN','KOD','SKU','SUB_SKU','UNIT','SASARAN','FORMULA','NOTA','DIKEMASKINI']
 };
 // PRS2/PRS3 boleh lebih dari seorang: disimpan sebagai ID dipisah koma (kategori juga dipisah koma).
 
@@ -170,6 +171,10 @@ function route_(q) {
     case 'p3pBulk': return admin_(u) || locked_(function () { return p3pBulk_(u, q.rows || []); });
     case 'p3pSet': return admin_(u) || locked_(function () { return p3pSet_(u, q.data || {}); });
     case 'p3pStaf': return admin_(u) || locked_(function () { return p3pStaf_(u, q.data || {}); });
+    case 'sku': return admin_(u) || {ok:true, rows:read_(p3pSh_('SKU')).filter(function (r) { return r.ID; })};
+    case 'skuSave': return admin_(u) || locked_(function () { return skuSave_(u, q.data || {}); });
+    case 'skuDel': return admin_(u) || locked_(function () { return skuDel_(u, q); });
+    case 'skuCopy': return admin_(u) || locked_(function () { return skuCopy_(u, q); });
     case 'p3pStafDel': return admin_(u) || locked_(function () { return p3pStafDel_(u, q); });
     case 'logout': CacheService.getScriptCache().remove('t_' + q.token); return {ok:true};
   }
@@ -424,6 +429,7 @@ function clean_(k, v) {
   return str_(v);
 }
 function str_(v) { v = v == null ? '' : String(v).trim(); return /^[=+\-@]/.test(v) ? "'" + v : v.slice(0, 500); }
+function txt_(v) { v = v == null ? '' : String(v).trim(); return /^[=+\-@]/.test(v) ? "'" + v : v.slice(0, 4000); }
 function num_(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isNaN(n) ? '' : n; }
 function parseD_(v) {
   if (!v) return null; if (v instanceof Date) return v;
@@ -609,6 +615,39 @@ function p3pDel_(u, q) {
   var sh = p3pSh_('PENILAIAN'), r = findRow_(sh, 'ID', q.id);
   if (!r) return {ok:false, error:'Rekod tidak dijumpai'};
   sh.deleteRow(r); log_(u.id, 'p3p padam', q.id, ''); return {ok:true};
+}
+// ---------- SKU Agensi (tab SKU dalam Sheet P3P) ----------
+function skuSave_(u, d) {
+  var sh = p3pSh_('SKU'), y = Number(d.TAHUN), kump = str_(d.KUMPULAN).toUpperCase();
+  if (!(y >= 2020 && y <= 2100)) return {ok:false, error:'Tahun tidak sah'};
+  if (!kump) return {ok:false, error:'Kumpulan wajib diisi'};
+  if (!str_(d.SUB_SKU)) return {ok:false, error:'Sub SKU wajib diisi'};
+  var o = {TAHUN:y, KUMPULAN:kump, BIL:Number(d.BIL) || '', PEGAWAI:txt_(d.PEGAWAI), RUJUKAN:txt_(d.RUJUKAN), KOD:str_(d.KOD), SKU:txt_(d.SKU), SUB_SKU:txt_(d.SUB_SKU),
+    UNIT:str_(d.UNIT), SASARAN:txt_(d.SASARAN), FORMULA:txt_(d.FORMULA), NOTA:txt_(d.NOTA), DIKEMASKINI:new Date()};
+  var r = d.ID ? findRow_(sh, 'ID', d.ID) : 0;
+  if (d.ID && !r) return {ok:false, error:'Rekod tidak dijumpai'};
+  if (r) { o.ID = d.ID; setObj_(sh, r, o); }
+  else { o.ID = 'K' + Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10); appendObj_(sh, o); }
+  log_(u.id, 'sku simpan', o.ID, y + ' ' + kump);
+  return {ok:true, id:o.ID};
+}
+function skuDel_(u, q) {
+  var sh = p3pSh_('SKU'), r = findRow_(sh, 'ID', q.id);
+  if (!r) return {ok:false, error:'Rekod tidak dijumpai'};
+  sh.deleteRow(r); log_(u.id, 'sku padam', q.id, ''); return {ok:true};
+}
+function skuCopy_(u, q) {
+  // Salin semua SKU tahun 'dari' ke tahun 'ke' (hanya jika tahun 'ke' masih kosong).
+  var a = Number(q.dari), b = Number(q.ke), sh = p3pSh_('SKU'), rows = read_(sh), h = header_(sh);
+  if (!(a >= 2020 && b >= 2020 && a !== b)) return {ok:false, error:'Tahun tidak sah'};
+  if (rows.some(function (r) { return Number(r.TAHUN) === b; })) return {ok:false, error:'SKU tahun ' + b + ' sudah ada'};
+  var base = Utilities.formatDate(new Date(), TZ, 'yyMMddHHmm'), n = 0, out = [];
+  rows.forEach(function (r) { if (Number(r.TAHUN) !== a) return; var o = {}; h.forEach(function (k) { o[k] = r[k]; });
+    o.ID = 'K' + base + ('000' + (++n)).slice(-4); o.TAHUN = b; o.DIKEMASKINI = new Date(); out.push(h.map(function (k) { return k in o ? o[k] : ''; })); });
+  if (!out.length) return {ok:false, error:'Tiada SKU tahun ' + a};
+  sh.getRange(sh.getLastRow() + 1, 1, out.length, h.length).setValues(out);
+  log_(u.id, 'sku salin', a + '>' + b, out.length + ' rekod');
+  return {ok:true, n:out.length};
 }
 function p3pStafDel_(u, q) {
   // Padam staf: kosongkan namanya dari rekod penilaian tahun q.tahun dan seterusnya.

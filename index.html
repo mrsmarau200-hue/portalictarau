@@ -30,7 +30,8 @@ input,select,textarea{width:100%;padding:9px;border:1px solid var(--bd);border-r
 .msg{margin-top:10px;font-size:13px;color:var(--red)}.ok{color:var(--grn)}
 .small{font-size:13px;color:var(--mut)}
 .wrap{overflow-x:auto}
-main:has(#v-p3p:not(.hide)),header:has(~main #v-p3p:not(.hide)){max-width:none}
+main:has(#v-p3p:not(.hide)),main:has(#v-sku:not(.hide)){max-width:none}
+.skt{font-size:12px}.skt td{vertical-align:top;padding:6px 5px}.skt .cp{white-space:pre-wrap}.skt td:nth-child(3){min-width:200px}.skt td:nth-child(6),.skt td:nth-child(7){min-width:180px}
 .p3t{font-size:12px}.p3t th,.p3t td{padding:6px 4px;vertical-align:top}.p3t td{min-width:92px}.p3t td:first-child{min-width:0}.p3t .cp{overflow-wrap:break-word}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
@@ -178,7 +179,18 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
    </div></div>
   <!-- SKU AGENSI -->
   <div id="v-sku" class="hide"><h2 class="dt">SKU Agensi</h2>
-   <div class="card"><h2>Modul ini belum dibina</h2><p class="small" style="margin:0">Selenggara SKU (Sasaran Kerja Utama) agensi untuk MyPerformance akan diletakkan di sini.</p></div></div>
+   <div class="card"><div class="bar"><div><label>Tahun</label><select id="skY"></select></div><div style="flex:2;min-width:220px"><label>Kumpulan</label><select id="skK"></select></div><div style="flex:2;min-width:200px"><label>Carian</label><input id="skq" placeholder="Sub SKU, kod, nota..."></div></div>
+    <div class="bar" style="margin-top:10px"><button class="btn" style="margin:0" id="skNew">+ Tambah SKU</button><button class="b2" id="skPrn">Cetak / Simpan PDF</button><button class="b2" id="skXls">Muat turun Excel</button><button class="b2" id="skCopy">Salin ke tahun lain</button></div>
+    <div class="small" id="skInfo" style="margin-top:8px">Klik mana-mana teks untuk salin, kemudian tampal dalam HRMIS (Selenggara SKU Agensi).</div></div>
+   <div class="card hide" id="skF"><h2 id="skFH">Tambah SKU</h2>
+    <div class="row"><div><label>Kumpulan *</label><input id="skfK" list="skKL"><datalist id="skKL"></datalist></div><div class="row"><div><label>Bil</label><input id="skfB" type="number" min="1"></div><div><label>Unit</label><select id="skfU"><option>Peratus</option><option>Bilangan</option><option>Tempoh (Hari)</option><option>Tempoh (Bulan)</option><option>Purata Skor</option><option>Purata</option><option>Nisbah</option><option>Luas</option></select></div></div></div>
+    <div class="row"><div><label>Kod SKU</label><select id="skfKod"></select></div><div><label>Sasaran</label><input id="skfS"></div></div>
+    <label>SKU (teras)</label><input id="skfSku">
+    <label>Sub SKU *</label><textarea id="skfSub" rows="2"></textarea>
+    <div class="row"><div><label>Pencapaian Sebenar (HRMIS) / Formula X, Y</label><textarea id="skfF" rows="4"></textarea></div><div><label>Nota</label><textarea id="skfN" rows="4"></textarea></div></div>
+    <div class="row"><div><label>Pegawai / staf berkaitan</label><input id="skfP"></div><div><label>Sumber rujukan</label><input id="skfR"></div></div>
+    <div class="bar" style="margin-top:12px"><button class="btn" style="margin:0" id="skfSave">Simpan</button><button class="b2" id="skfCan">Batal</button><button class="b2 red hide" id="skfDel">Padam</button></div><div class="msg" id="skfMsg"></div></div>
+   <div class="card"><div class="wrap"><table class="skt"><thead><tr><th>Bil</th><th>Kod / SKU</th><th>Sub SKU</th><th>Unit</th><th>Sasaran</th><th>Pencapaian Sebenar (HRMIS)</th><th>Nota</th><th></th></tr></thead><tbody id="skB"></tbody></table></div></div></div>
   <!-- KATA LALUAN -->
   <div id="v-kl" class="hide"><h2 class="dt">Kata Laluan Peranti &amp; Sistem</h2>
    <div class="card" id="klLock"><h2 id="klLockT">Buka peti kata laluan</h2>
@@ -245,6 +257,6 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
 
 <div id="pv" class="hide"><div class="tb"><button class="hbtn" id="pvP">Cetak / Simpan PDF</button><button class="b2" id="pvX">Tutup</button></div><div id="pvB"></div></div>
 <div class="toast hide" id="toast"></div>
-<script src="app.js?v=20261214m"></script>
+<script src="app.js?v=20261214o"></script>
 </body>
 </html>
