@@ -157,6 +157,10 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
     <div class="card"><h2 id="p3FH">Daftar PYD dan Penilai</h2><p class="small" style="margin-top:0">Pilih PYD, kemudian pilih jabatan dan nama penilai. Peraturan: PRS2 dari jabatan sama dan gred setara; PRS3 dari jabatan lain (PYD DG9: pelaksana pentadbiran gred 2-6). Tekan Isi rawak untuk pilih automatik, atau pilih sendiri. Semua ruang PRS2 wajib diisi. Satu PYD satu rekod setahun; simpan semula akan mengemas kini rekod sedia ada.</p>
      <div class="pk"><b>PYD</b><div><label>Jabatan PYD</label><select id="p3PK"><option value="">Semua</option></select></div><div><label>Nama PYD *</label><select id="p3PYD"></select></div></div>
      <div id="p3Pen"></div>
+     <div id="p3Lx" class="hide" style="border:1px dashed var(--grn);border-radius:10px;padding:12px;margin-top:12px"><b id="p3lH">Tambah penilai luar baharu</b><div class="small">Untuk penilai dari luar MRSM Arau (cth Pengarah BPM). Akan disimpan dalam jabatan LUAR MRSM ARAU.</div>
+      <div class="row"><div><label>Nama penuh *</label><input id="p3lNama"></div><div><label>No. KP</label><input id="p3lKp" placeholder="12 digit"></div></div>
+      <div class="row"><div><label>Gred</label><input id="p3lGred"></div><div><label>Jawatan</label><input id="p3lJw" placeholder="cth PENGARAH BAHAGIAN ..."></div></div>
+      <div class="bar" style="margin-top:8px"><button type="button" class="btn" style="margin:0" id="p3lSave">Simpan penilai luar</button><button type="button" class="b2" id="p3lCan">Batal</button></div><div class="msg" id="p3lMsg"></div></div>
      <div class="bar" style="margin-top:14px"><button class="btn" style="margin:0" id="p3Save">Simpan rekod</button><button class="b2" id="p3Rnd">&#127922; Isi rawak ikut peraturan</button><button class="b2" id="p3Clr">Kosongkan</button><button class="b2" id="p3Prn">Cetak / Simpan PDF</button><button class="b2" id="p3Xls">Muat turun Excel</button></div><div class="msg" id="p3Msg"></div></div>
     <div class="card"><div class="bar"><div><h2 style="margin:0">Rekod penilaian</h2><div class="small">Format MyPerformance: Nama / No. KP / Gred / Jawatan. Klik mana-mana baris untuk salin.</div></div><div style="flex:2;min-width:200px"><label>Carian</label><input id="p3q" placeholder="Nama PYD atau penilai, no. KP..."></div></div>
      <div class="wrap"><table class="p3t"><thead id="p3H"></thead><tbody id="p3B"></tbody></table></div></div>
@@ -241,6 +245,6 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
 
 <div id="pv" class="hide"><div class="tb"><button class="hbtn" id="pvP">Cetak / Simpan PDF</button><button class="b2" id="pvX">Tutup</button></div><div id="pvB"></div></div>
 <div class="toast hide" id="toast"></div>
-<script src="app.js?v=20261214l"></script>
+<script src="app.js?v=20261214m"></script>
 </body>
 </html>
