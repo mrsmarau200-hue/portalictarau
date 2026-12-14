@@ -125,9 +125,11 @@ function go(v) {
   ["dash", "aset", "pm", "ip", "lupus", "lap", "p3p", "sku", "kl", "usr"].forEach(function (x) { $("v-" + x).classList.toggle("hide", x !== v); });
   $("nav").querySelectorAll("a").forEach(function (a) { a.classList.toggle("on", a.dataset.v === v); });
   var on = $("nav").querySelector('a[data-v="' + v + '"]'), g = on && on.closest(".grp"); if (g) g.classList.remove("shut");
+  var sd = $("mnu").closest(".side"); sd.classList.remove("open"); $("mnu").setAttribute("aria-expanded", false); $("mnuV").textContent = on ? on.textContent.replace(/^\W+\s*/, "") : "";
   if (window.innerWidth < 900) $("nav").querySelectorAll(".grp").forEach(function (x) { if (x !== g) x.classList.add("shut"); });
   render();
 }
+$("mnu").onclick = function () { var sd = this.closest(".side"), o = sd.classList.toggle("open"); this.setAttribute("aria-expanded", o); };
 $("nav").onclick = function (e) { var h = e.target.closest(".grp>b"); if (h) { h.parentNode.classList.toggle("shut"); return; } var a = e.target.closest("a"); if (a) go(a.dataset.v); };
 document.addEventListener("visibilitychange", function () { if (!document.hidden && TOKEN && USER && !USER.mustChange) load(false).catch(function () {}); });
 

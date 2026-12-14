@@ -8,6 +8,13 @@
 <script>if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location=window.self.location}catch(e){}}</script>
 <title>Portal ICT MRSM Arau</title>
 <link rel="icon" href="favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Portal ICT">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#14573b">
 <style>
 :root{--bg:#f6f7f4;--card:#fff;--tx:#1d2a22;--mut:#5f6f65;--bd:#dfe4dc;--ac:#1f6b4a;--act:#fff;--red:#b3261e;--redbg:#fbe9e7;--grn:#1f6b4a;--grnbg:#e3f3ea;--amb:#b45309;--ambbg:#fef3c7;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#141a16;--card:#1d2620;--tx:#e8efe9;--mut:#9fb0a5;--bd:#2f3c34;--ac:#5fc08f;--act:#10281b;--red:#ff8a80;--redbg:#3a1f1d;--grn:#7fd6a5;--grnbg:#1a3326;--amb:#fbbf24;--ambbg:#3a2e12;color-scheme:dark}}
@@ -86,6 +93,10 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
 .paper .sg{display:flex;justify-content:space-between;margin-top:40px;page-break-inside:avoid}.paper .sg div{width:40%}.paper .sg span{display:block;border-bottom:1px dotted #000;height:40px;margin-bottom:4px}
 .paper tr{page-break-inside:avoid}.paper .ft{margin-top:10px;font-size:9px;color:#555}
 @media print{body>*:not(#pv){display:none!important}#pv{position:static;background:#fff;padding:0;overflow:visible}#pv .tb{display:none}.paper{margin:0;max-width:none;padding:0}@page{size:A4 landscape;margin:10mm}}
+.mnu{display:none}
+@media(max-width:600px){h1{font-size:17px}h1+p{display:none}.hlogo{height:38px}.hbtn{padding:7px 12px;font-size:13px}}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@media(max-width:900px){.mnu{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border:0;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-weight:700;font-size:15px;cursor:pointer}.mnu span{margin-left:auto;font-weight:500;opacity:.85;font-size:13px}.side:not(.open) .sl,.side:not(.open) .sf{display:none}.side{gap:8px}.sl{flex-direction:column!important}.gs{flex-direction:column!important}.sf{flex-direction:column!important}input,select,textarea{font-size:16px}}
 @media(max-width:900px){.dash{grid-template-columns:minmax(0,1fr)}.side{position:static;min-height:0;padding:10px}.sl{flex-direction:row;flex-wrap:wrap}.grp{flex-basis:100%}.gs{flex-direction:row;flex-wrap:wrap;margin-left:6px}.sl a{padding:7px 10px;font-size:13px}.sf{flex-direction:row;margin-top:0}.brand{display:none}.row{grid-template-columns:1fr}.kv{grid-template-columns:120px 1fr}header{padding:10px 12px}main{padding:0 10px 30px}.hlogo{height:44px}}
 </style>
 </head>
@@ -96,6 +107,7 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
 <section id="vPw" class="hide"><div class="card lpw"><h2>Tukar Kata Laluan</h2><p class="small">Sila tetapkan kata laluan baharu sebelum meneruskan. Sekurang-kurangnya 10 aksara, ada huruf besar, huruf kecil dan nombor.</p><label>Kata laluan baharu</label><input id="np1" type="password" autocomplete="new-password"><label>Ulang kata laluan baharu</label><input id="np2" type="password" autocomplete="new-password"><button class="btn w" id="npok">Simpan &amp; Masuk</button><div class="msg" id="nperr"></div></div></section>
 <section id="vApp" class="hide"><div class="dash">
  <aside class="side"><div class="brand"><img src="logo.png" alt="MRSM" class="slogo"><div><b>MRSM Arau</b><small>Unit ICT</small></div></div>
+  <button id="mnu" class="mnu" type="button" aria-expanded="false">&#9776; Menu <span id="mnuV"></span></button>
   <nav class="sl" id="nav"><a data-v="dash">&#128202; Papan Pemuka</a>
    <div class="grp" data-g="aset"><b>&#128187; Aset ICT</b><div class="gs"><a data-v="aset">Senarai Aset</a><a data-v="pm">Senggaraan (PM)</a><a data-v="ip">Rangkaian &amp; IP</a><a data-v="lupus">Pelupusan</a><a data-v="lap">Laporan</a></div></div>
    <div class="grp hide" data-g="myp" id="navMyp"><b>&#127919; MyPerformance</b><div class="gs"><a data-v="p3p">P3P Nilai Sepunya</a><a data-v="sku">SKU Agensi</a></div></div>
@@ -277,6 +289,6 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
 
 <div id="pv" class="hide"><div class="tb"><button class="hbtn" id="pvP">Cetak / Simpan PDF</button><button class="b2" id="pvX">Tutup</button></div><div id="pvB"></div></div>
 <div class="toast hide" id="toast"></div>
-<script src="app.js?v=20261215f"></script>
+<script src="app.js?v=20261215g"></script>
 </body>
 </html>
