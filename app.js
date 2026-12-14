@@ -660,7 +660,7 @@ function rP3p() {
   var yv = P3.ySel || $("p3Y").value; P3.ySel = ""; opts($("p3Y"), ys.map(String)); $("p3Y").value = ys.indexOf(+yv) >= 0 ? yv : String(y0);
   var b = p3Bil(p3Y()); $("p3B2").value = String(b.prs2); $("p3B3").value = String(b.prs3);
   $("p3Tabs").querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x.dataset.t === P3.tab); });
-  $("p3T-rek").classList.toggle("hide", P3.tab !== "rek"); $("p3T-stf").classList.toggle("hide", P3.tab !== "stf");
+  $("p3T-rek").classList.toggle("hide", P3.tab !== "rek"); $("p3T-stf").classList.toggle("hide", P3.tab !== "stf"); $("p3T-ana").classList.toggle("hide", P3.tab !== "ana");
   var A = p3Aktif(), R = p3Rek(), done = {}; R.forEach(function (n) { done[n.PYD] = 1; });
   var sel = A.filter(function (s) { return done[s.ID]; }).length;
   $("p3Stats").innerHTML = [["Jumlah staf aktif", A.length, "var(--ac)", ""], ["Jumlah guru", A.filter(function (s) { return s.KATEGORI === "Guru"; }).length, "#3b82c4", ""], ["Jumlah staf sokongan", A.filter(function (s) { return s.KATEGORI === "Staf"; }).length, "#7c8a80", ""], ["Selesai " + p3Y(), sel, "#1f9d55", "ok"], ["Belum selesai (klik)", A.length - sel, "#d9534f", "bl"]]
@@ -751,9 +751,34 @@ function p3Count(skip) {
   var c = {}; p3Rek().forEach(function (n) { if (skip && n.ID === skip) return; [["PPP", 0], ["PRS2", 1], ["PRS3", 2]].forEach(function (x) { p3Ids(n, x[0]).forEach(function (id) { c[id] = c[id] || [0, 0, 0]; c[id][x[1]]++; }); }); });
   return Object.keys(c).map(function (id) { var v = c[id]; return {id: id, v: v, t: v[0] + v[1] + v[2]}; }).sort(function (a, b) { return b.t - a.t || p3Nm(a.id).localeCompare(p3Nm(b.id), "ms"); });
 }
-function p3Stat() {
-  $("p3SB").innerHTML = p3Count().map(function (r) { return "<tr><td>" + esc(p3Nm(r.id, 1)) + "</td><td>" + r.v[0] + "</td><td>" + r.v[1] + "</td><td>" + r.v[2] + "</td><td><b>" + r.t + "</b></td><td>" + (r.t >= 5 ? '<span class="tag t-bad">Amaran: ' + r.t + " lantikan</span>" : r.t >= 4 ? '<span class="tag t-amb">Hampir had</span>' : "") + "</td></tr>"; }).join("") || '<tr><td colspan="6" class="small">Tiada lantikan lagi.</td></tr>';
+function p3AnRows() {
+  // semua staf aktif (termasuk yang tiada lantikan) + penilai luar yang dilantik
+  var C = {}; p3Count().forEach(function (r) { C[r.id] = r.v; });
+  var ids = p3Aktif().map(function (s) { return s.ID; }).filter(function (i) { return p3Jab(i) !== "LUAR MRSM ARAU"; });
+  Object.keys(C).forEach(function (i) { if (ids.indexOf(i) < 0) ids.push(i); });
+  return ids.map(function (i) { var v = C[i] || [0, 0, 0]; return {id: i, jb: p3Jab(i), v: v, p: v[1] + v[2], t: v[0] + v[1] + v[2]}; });
 }
+function p3Stat() {
+  var A = p3AnRows(), dal = A.filter(function (r) { return r.jb !== "LUAR MRSM ARAU"; }), y = p3Y(), R = p3Rek(), tot = A.reduce(function (s, r) { return s + r.t; }, 0);
+  var avg = dal.length ? dal.reduce(function (s, r) { return s + r.t; }, 0) / dal.length : 0, prs = dal.filter(function (r) { return r.p > 0; }), mxp = Math.max.apply(null, [0].concat(dal.map(function (r) { return r.p; })));
+  var kos = dal.filter(function (r) { return r.t === 0; }), lb = dal.filter(function (r) { return r.t >= 5; });
+  var card = function (v, l, c) { return '<div class="st" style="--c:' + c + '"><b>' + v + "</b><span>" + l + "</span></div>"; };
+  $("p3AnS").innerHTML = card(R.length, "PYD " + y, "var(--ac)") + card(tot, "jumlah lantikan penilai", "#3b6fd8") + card(avg.toFixed(1), "purata lantikan / staf", "#7a52c7") + card(mxp, "PRS tertinggi seorang", "#d98a1c") + card(lb.length, "staf 5 lantikan atau lebih", "#c0392b") + card(kos.length, "staf aktif tiada lantikan", "#888");
+  var D = {}; dal.forEach(function (r) { var k = Math.min(r.t, 10); D[k] = (D[k] || 0) + 1; }); var mx = Math.max.apply(null, [1].concat(Object.keys(D).map(function (k) { return D[k]; })));
+  $("p3AnD").innerHTML = Object.keys(D).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:90px" class="small">' + (k === 10 ? "10 atau lebih" : k + " lantikan") + '</span><div style="flex:1;background:var(--bd);border-radius:6px;height:18px"><div style="width:' + (D[k] / mx * 100) + '%;height:18px;border-radius:6px;background:' + (k >= 5 ? "#c0392b" : k >= 4 ? "#d98a1c" : "var(--grn)") + '"></div></div><b style="width:34px;text-align:right">' + D[k] + "</b></div>"; }).join("");
+  var J = {}; dal.forEach(function (r) { var j = J[r.jb] = J[r.jb] || {n: 0, t: 0, m: 0, mi: ""}; j.n++; j.t += r.t; if (r.t > j.m) { j.m = r.t; j.mi = r.id; } });
+  $("p3AnJ").innerHTML = Object.keys(J).sort(function (a, b) { return p3JabN(a) - p3JabN(b) || a.localeCompare(b); }).map(function (k) { var j = J[k]; return "<tr><td>" + esc(k) + "</td><td>" + j.n + "</td><td>" + j.t + "</td><td>" + (j.t / j.n).toFixed(1) + '</td><td class="small">' + j.m + (j.mi ? " (" + esc(p3Nm(j.mi)) + ")" : "") + "</td></tr>"; }).join("");
+  var f0 = $("p3AnF").value, JL = uniq(A.map(function (r) { return r.jb; })).sort(function (a, b) { return p3JabN(a) - p3JabN(b) || a.localeCompare(b); });
+  $("p3AnF").innerHTML = '<option value="">Semua jabatan</option>' + JL.map(function (j) { return '<option value="' + esc(j) + '">' + esc(j) + "</option>"; }).join(""); $("p3AnF").value = JL.indexOf(f0) >= 0 ? f0 : "";
+  var L = p3AnList();
+  $("p3SB").innerHTML = L.map(function (r) { return "<tr><td>" + esc(p3Nm(r.id, 1)) + '</td><td class="small">' + esc(r.jb) + "</td><td>" + r.v[0] + "</td><td>" + r.v[1] + "</td><td>" + r.v[2] + "</td><td>" + r.p + "</td><td><b>" + r.t + "</b></td><td>" + (r.t >= 5 ? '<span class="tag t-bad">' + (r.v[0] >= 5 && r.p < 5 ? "Ramai seliaan (PPP)" : "Amaran: " + r.t + " lantikan") + "</span>" : r.t >= 4 ? '<span class="tag t-amb">Hampir had</span>' : r.t === 0 ? '<span class="tag t-mut">Tiada lantikan</span>' : "") + "</td></tr>"; }).join("") || '<tr><td colspan="8" class="small">Tiada data.</td></tr>';
+}
+function p3AnList() {
+  var f = $("p3AnF").value, o = $("p3AnO").value;
+  return p3AnRows().filter(function (r) { return !f || r.jb === f; }).sort(function (a, b) { return o === "n" ? p3Nm(a.id).localeCompare(p3Nm(b.id)) : o === "p" ? (b.p - a.p || b.t - a.t) : (b.t - a.t || b.p - a.p) || p3Nm(a.id).localeCompare(p3Nm(b.id)); });
+}
+$("p3AnF").onchange = p3Stat; $("p3AnO").onchange = p3Stat;
+$("p3AnX").onclick = function () { var L = p3AnList(); doXls({title: "ANALISIS BEBAN PENILAI P3P TAHUN " + p3Y(), sub: L.length + " staf", xh: ["Nama", "Gred", "Jabatan", "PPP", "PRS2", "PRS3", "PRS", "Jumlah"], xr: L.map(function (r) { var s = p3S(r.id) || {}; return [p3Nm(r.id), s.GRED || "", r.jb, r.v[0], r.v[1], r.v[2], r.p, r.t]; })}); };
 function p3Belum() {
   var done = {}; p3Rek().forEach(function (n) { done[n.PYD] = 1; });
   var L = p3Aktif().filter(function (s) { return !done[s.ID]; }).sort(function (a, b) { return a.NAMA.localeCompare(b.NAMA, "ms"); });
