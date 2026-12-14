@@ -673,8 +673,10 @@ function p3Build(keep) {
   p3Slots().forEach(function (x) { var k = x.r + x.i; if (keep["p3N_" + k]) $("p3N_" + k).value = keep["p3N_" + k]; });
 }
 function p3Opt(sel, list, blank, mark) {
-  var v = sel.value;
-  sel.innerHTML = '<option value="">' + blank + "</option>" + list.map(function (s) { return '<option value="' + esc(s.ID) + '">' + esc(s.NAMA + (s.GRED ? " (" + s.GRED + ")" : "") + (mark && mark[s.ID] ? "  ✓ ada rekod" : "")) + "</option>"; }).join("");
+  var v = sel.value, o = function (s) { return '<option value="' + esc(s.ID) + '">' + esc(s.NAMA + (s.GRED ? " (" + s.GRED + ")" : "") + (mark && mark[s.ID] ? "  ✓ ada rekod" : "")) + "</option>"; }, js = [];
+  list = list.slice().sort(function (a, b) { var x = p3Jab(a.ID), y = p3Jab(b.ID); return p3JabN(x) - p3JabN(y) || x.localeCompare(y) || a.NAMA.localeCompare(b.NAMA, "ms"); });
+  list.forEach(function (s) { var j = p3Jab(s.ID); if (js.indexOf(j) < 0) js.push(j); });
+  sel.innerHTML = '<option value="">' + blank + "</option>" + js.map(function (j) { return '<optgroup label="' + esc(j) + '">' + list.filter(function (s) { return p3Jab(s.ID) === j; }).map(o).join("") + "</optgroup>"; }).join("");
   if (v && list.some(function (s) { return s.ID === v; })) sel.value = v;
 }
 function p3Form() {
@@ -698,11 +700,15 @@ function p3Fill(n) {
 }
 function p3Reset() { P3.edit = null; p3Def(); P3.built = ""; $("p3PYD").value = ""; $("p3Pen").querySelectorAll(".p3n").forEach(function (s) { s.value = ""; }); }
 function p3Clear() { p3Reset(); $("p3Msg").textContent = ""; p3Build({}); }
+var P3JO = ["PENGURUSAN", "BAHASA", "MATEMATIK", "SAINS", "SAINS SOSIAL", "UNIT KAUNSELING", "PENTADBIRAN"];
+function p3Jab(id) { var s = p3S(id) || {}; if (s.PERANAN === "Pengurusan Tertinggi") return "PENGURUSAN"; return String(s.JABATAN || "LAIN-LAIN").toUpperCase(); }
+function p3JabN(j) { var i = P3JO.indexOf(j); return i < 0 ? 50 : i; }
 function p3Rows() {
   var q = $("p3q").value.trim().toLowerCase();
   return p3Rek().map(function (n) { var s = p3S(n.PYD) || {}; return {n: n, nm: s.NAMA || n.PYD}; })
     .filter(function (r) { if (!q) return true; var t = [r.nm, (p3S(r.n.PYD) || {}).NO_KP].concat(p3All(r.n).map(function (id) { return p3Nm(id); })).join(" ").toLowerCase(); return t.indexOf(q) >= 0; })
-    .sort(function (a, b) { return a.nm.localeCompare(b.nm, "ms"); });
+    .map(function (r) { r.jb = p3Jab(r.n.PYD); r.kj = (p3S(r.n.PYD) || {}).PERANAN === "Ketua Jabatan" ? 0 : 1; return r; })
+    .sort(function (a, b) { return p3JabN(a.jb) - p3JabN(b.jb) || a.jb.localeCompare(b.jb) || a.kj - b.kj || a.nm.localeCompare(b.nm, "ms"); });
 }
 function p3Cell(ids, kats) {
   ids = p3L(ids); kats = p3L(kats); var o = ids.map(function (id, i) { if (!id) return ""; var s = p3S(id) || {}; return '<div style="margin-bottom:4px">' + esc(s.NAMA || id) + '<div class="small">' + esc([s.GRED, kats[i]].filter(Boolean).join(" · ")) + "</div></div>"; }).join("");
@@ -710,8 +716,8 @@ function p3Cell(ids, kats) {
 }
 function p3Tbl() {
   var R = p3Rows();
-  $("p3B").innerHTML = R.map(function (r, i) { var n = r.n, s = p3S(n.PYD) || {};
-    return "<tr><td>" + (i + 1) + "</td><td><b>" + esc(r.nm) + '</b><div class="small">' + esc([s.GRED, s.NO_KP].filter(Boolean).join(" · ")) + "</div></td><td>" + p3Cell(n.PPP, n.PPP_KAT) + "</td><td>" + p3Cell(n.PRS2, n.PRS2_KAT) + "</td><td>" + p3Cell(n.PRS3, n.PRS3_KAT) + "</td><td>" + fd(n.TARIKH) + '</td><td style="white-space:nowrap"><button class="b2 sm" data-e="' + esc(n.ID) + '">Edit</button> <button class="b2 sm red" data-d="' + esc(n.ID) + '">Padam</button></td></tr>'; }).join("") || '<tr><td colspan="7" class="small">Belum ada rekod bagi tahun ini.</td></tr>';
+  $("p3B").innerHTML = R.map(function (r, i) { var n = r.n, s = p3S(n.PYD) || {}, cnt = R.filter(function (x) { return x.jb === r.jb; }).length;
+    return (i === 0 || R[i - 1].jb !== r.jb ? '<tr><td colspan="7" style="background:var(--grnbg);color:var(--grn);font-weight:700">' + esc(r.jb) + " (" + cnt + ")</td></tr>" : "") + "<tr><td>" + (i + 1) + "</td><td><b>" + esc(r.nm) + '</b><div class="small">' + esc([s.GRED, s.NO_KP].filter(Boolean).join(" · ")) + "</div></td><td>" + p3Cell(n.PPP, n.PPP_KAT) + "</td><td>" + p3Cell(n.PRS2, n.PRS2_KAT) + "</td><td>" + p3Cell(n.PRS3, n.PRS3_KAT) + "</td><td>" + fd(n.TARIKH) + '</td><td style="white-space:nowrap"><button class="b2 sm" data-e="' + esc(n.ID) + '">Edit</button> <button class="b2 sm red" data-d="' + esc(n.ID) + '">Padam</button></td></tr>'; }).join("") || '<tr><td colspan="7" class="small">Belum ada rekod bagi tahun ini.</td></tr>';
 }
 function p3Count(skip) {
   var c = {}; p3Rek().forEach(function (n) { if (skip && n.ID === skip) return; [["PPP", 0], ["PRS2", 1], ["PRS3", 2]].forEach(function (x) { p3Ids(n, x[0]).forEach(function (id) { c[id] = c[id] || [0, 0, 0]; c[id][x[1]]++; }); }); });
@@ -781,7 +787,8 @@ $("p3Gen").onclick = async function () {
   $("p3Gen").disabled = true;
   var made = 0;
   try { for (var i = 0; i < rows.length; i += 12) { $("p3Info").textContent = "Menjana " + Math.min(i + 12, rows.length) + " / " + rows.length + "..."; var j = await call("p3pBulk", {rows: rows.slice(i, i + 12)}); P3.nilai = P3.nilai.concat(j.rows || []); made += (j.rows || []).length; }
-    toast(made + " rekod " + y + " dijana. Semak dan Edit mana yang perlu."); } catch (x) { toast(x.message + " (" + made + " rekod sempat disimpan)"); }
+    var sk = prev.filter(function (n) { return !rows.some(function (r) { return r.PYD === n.PYD; }); }).map(function (n) { return p3Nm(n.PYD); });
+    toast(made + " rekod " + y + " dijana." + (sk.length ? " Tidak cukup calon PRS2 sejabatan untuk: " + sk.join(", ") + ". Sila daftar sendiri." : " Semak dan Edit mana yang perlu.")); } catch (x) { toast(x.message + " (" + made + " rekod sempat disimpan)"); }
   $("p3Info").textContent = "Data P3P disimpan dalam Google Sheet berasingan."; rP3p();
   $("p3Gen").disabled = false;
 };
@@ -855,13 +862,17 @@ $("p3B").onclick = async function (e) {
 function p3Report() {
   var R = p3Rows(), y = p3Y(), b = p3Bil(y), nk = function (id) { var s = p3S(id); return s ? s.NAMA + (s.GRED ? " (" + s.GRED + ")" : "") : ""; };
   var n2 = Math.max.apply(null, [b.prs2].concat(R.map(function (r) { return p3Ids(r.n, "PRS2").length; }))), n3 = Math.max.apply(null, [b.prs3].concat(R.map(function (r) { return p3Ids(r.n, "PRS3").length; })));
-  var xh = ["Bil", "PYD", "No. KP PYD", "Gred PYD", "PPP"], i;
+  var xh = ["Bil", "Jabatan", "PYD", "No. KP PYD", "Gred PYD", "PPP"], i;
   for (i = 1; i <= n2; i++) xh.push(n2 > 1 ? "PRS2 (" + i + ")" : "PRS2"); for (i = 1; i <= n3; i++) xh.push(n3 > 1 ? "PRS3 (" + i + ")" : "PRS3");
   var lst = function (ids) { ids = ids.map(nk); return {h: ids.length ? ids.map(function (x, k) { return (ids.length > 1 ? (k + 1) + ". " : "") + esc(x); }).join("<br>") : "-"}; };
   return {title: "SENARAI PENILAI P3P NILAI SEPUNYA TAHUN " + y, sub: "Jumlah PYD: " + R.length, xh: xh,
-    xr: R.map(function (r, k) { var n = r.n, s = p3S(n.PYD) || {}, a = p3Ids(n, "PRS2"), c = p3Ids(n, "PRS3"), row = [k + 1, r.nm, s.NO_KP || "", s.GRED || "", nk(n.PPP)];
+    xr: R.map(function (r, k) { var n = r.n, s = p3S(n.PYD) || {}, a = p3Ids(n, "PRS2"), c = p3Ids(n, "PRS3"), row = [k + 1, r.jb, r.nm, s.NO_KP || "", s.GRED || "", nk(n.PPP)];
       for (var j = 0; j < n2; j++) row.push(nk(a[j])); for (j = 0; j < n3; j++) row.push(nk(c[j])); return row; }),
-    html: tbl(["Bil", "PYD", "PPP", "PRS2", "PRS3"], R.map(function (r, k) { var n = r.n, s = p3S(n.PYD) || {}; return [k + 1, {h: "<b>" + esc(r.nm) + "</b>" + (s.NO_KP || s.GRED ? "<br>" + esc([s.GRED, s.NO_KP].filter(Boolean).join(" · ")) : "")}, nk(n.PPP), lst(p3Ids(n, "PRS2")), lst(p3Ids(n, "PRS3"))]; }))};
+    html: (function () { var jb = [], out = "", k = 0; R.forEach(function (r) { if (jb.indexOf(r.jb) < 0) jb.push(r.jb); });
+      jb.forEach(function (j) { var G = R.filter(function (r) { return r.jb === j; });
+        out += "<h3>" + esc(j) + " (" + G.length + " orang)</h3>" + tbl(["Bil", "PYD", "PPP", "PRS2", "PRS3"], G.map(function (r) { var n = r.n, s = p3S(n.PYD) || {}; k++;
+          return [k, {h: "<b>" + esc(r.nm) + "</b>" + (s.NO_KP || s.GRED ? "<br>" + esc([s.GRED, s.NO_KP].filter(Boolean).join(" · ")) : "")}, nk(n.PPP), lst(p3Ids(n, "PRS2")), lst(p3Ids(n, "PRS3"))]; })); });
+      return out; })()};
 }
 $("p3Prn").onclick = function () { var r = p3Report(); preview(paper(r.title, r.sub, r.html)); };
 $("p3Xls").onclick = function () { doXls(p3Report()); };
