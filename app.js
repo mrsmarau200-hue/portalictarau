@@ -102,7 +102,7 @@ function show(id) { ["vLogin", "vPw", "vApp"].forEach(function (v) { $(v).classL
 function enter() { show("vApp"); go("dash"); load(true).catch(function (e) { toast(e.message); }); }
 function logout(lost) {
   if (TOKEN && !lost) api({action: "logout", token: TOKEN}).catch(function () {});
-  TOKEN = ""; USER = null; VER = ""; P3.ok = false; P3.err = 0; P3.built = ""; P3.n2 = null; P3.tetapan = []; P3.staf = []; P3.nilai = []; P3.edit = null; KL.key = null; KL.dec = {}; KL.loaded = false; KL.rows = []; try { sessionStorage.removeItem("tok"); } catch (e) {}
+  TOKEN = ""; USER = null; VER = ""; P3.ok = false; P3.err = 0; P3.built = ""; P3.n2 = null; P3.yInit = 0; P3.tetapan = []; P3.staf = []; P3.nilai = []; P3.edit = null; KL.key = null; KL.dec = {}; KL.loaded = false; KL.rows = []; try { sessionStorage.removeItem("tok"); } catch (e) {}
   show("vLogin"); if (lost) toast("Sesi tamat. Sila log masuk semula.");
 }
 $("hout").onclick = $("sout").onclick = function () { logout(false); };
@@ -641,7 +641,7 @@ function p3Aktif() { return P3.staf.filter(function (s) { return s.STATUS !== "T
 function p3Ikut(k) { return p3Aktif().filter(function (s) { return !k ? true : (k === "Pengurusan Tertinggi" || k === "Ketua Jabatan") ? s.PERANAN === k : s.KATEGORI === k; }).sort(function (a, b) { return a.NAMA.localeCompare(b.NAMA, "ms"); }); }
 function p3Rek() { var y = p3Y(); return P3.nilai.filter(function (n) { return +n.TAHUN === y; }); }
 async function p3Load() {
-  if (P3.busy) return; P3.busy = true; $("p3Info").textContent = "Memuatkan data P3P...";
+  if (P3.busy) return; P3.busy = true; $("p3Info").textContent = "Memuatkan data P3P... (boleh ambil 5-15 saat)";
   try { var j = await call("p3p"); P3.staf = j.staf || []; P3.nilai = j.nilai || []; P3.tetapan = j.tetapan || []; P3.ok = true; P3.built = ""; $("p3Info").textContent = "Data P3P disimpan dalam Google Sheet berasingan."; }
   catch (e) { P3.err = 1; $("p3Info").textContent = e.message === "bad" ? "Apps Script belum dikemas kini. Tampal Code.gs baharu dan Deploy > New version, kemudian tekan Muat semula." : "Gagal muat: " + e.message + ". Tekan Muat semula."; }
   P3.busy = false; if (VIEW === "p3p") rP3p();
@@ -650,7 +650,9 @@ function rP3p() {
   var y0 = new Date().getFullYear(); if (!$("p3Y").options.length) { opts($("p3Y"), [y0 + 1, y0, y0 - 1].map(String)); $("p3Y").value = String(y0); }
   if (!P3.ok) { if (!P3.busy && !P3.err) p3Load(); return; }
   var ys = uniq([y0, y0 - 1, y0 + 1].concat(P3.nilai.map(function (n) { return +n.TAHUN; }))).sort(function (a, b) { return b - a; });
-  var yv = $("p3Y").value; opts($("p3Y"), ys.map(String)); $("p3Y").value = yv || String(y0);
+  if (!P3.yInit) { P3.yInit = 1; var sv = ""; try { sv = localStorage.getItem("p3Y") || ""; } catch (e) {}
+    var mx = Math.max.apply(null, [y0].concat(P3.nilai.map(function (n) { return +n.TAHUN || 0; }))); $("p3Y").value = ""; P3.ySel = sv || String(mx); P3.n2 = null; P3.built = ""; }
+  var yv = P3.ySel || $("p3Y").value; P3.ySel = ""; opts($("p3Y"), ys.map(String)); $("p3Y").value = ys.indexOf(+yv) >= 0 ? yv : String(y0);
   var b = p3Bil(p3Y()); $("p3B2").value = String(b.prs2); $("p3B3").value = String(b.prs3);
   $("p3Tabs").querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x.dataset.t === P3.tab); });
   $("p3T-rek").classList.toggle("hide", P3.tab !== "rek"); $("p3T-stf").classList.toggle("hide", P3.tab !== "stf");
@@ -741,7 +743,7 @@ function p3Staf() {
 }
 function p3sReset() { P3.sEdit = null; $("p3SH").textContent = "Tambah staf / guru"; ["p3sNama", "p3sKp", "p3sGred", "p3sJw", "p3sJb"].forEach(function (x) { $(x).value = ""; }); $("p3sKat").value = "Guru"; $("p3sPer").value = ""; $("p3sSt").value = "Aktif"; $("p3sCan").classList.add("hide"); $("p3sMsg").textContent = ""; }
 function p3sData(s) { return {ID: s.ID, NAMA: s.NAMA, NO_KP: s.NO_KP, GRED: s.GRED, KATEGORI: s.KATEGORI, PERANAN: s.PERANAN, JAWATAN: s.JAWATAN, JABATAN: s.JABATAN, STATUS: s.STATUS}; }
-$("p3Y").onchange = function () { p3Reset(); $("p3Msg").textContent = ""; $("p3Bl").classList.add("hide"); rP3p(); };
+$("p3Y").onchange = function () { try { localStorage.setItem("p3Y", $("p3Y").value); } catch (e) {} p3Reset(); $("p3Msg").textContent = ""; $("p3Bl").classList.add("hide"); rP3p(); };
 
 /* Peraturan pemilihan penilai (MRSM Arau):
    PRS2 = jabatan sama dengan PYD, gred setara (paling hampir).
