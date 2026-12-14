@@ -845,7 +845,9 @@ function p3Auto(pyd, ppp, k2, k3, pref, load) {
     var pool = p3Pool(pyd, role).map(function (s) { return s.ID; }).filter(function (i) { return ex.indexOf(i) < 0; }), o = [], first = pool;
     if (role === "PRS2" && pool.length) { var g = p3Gn(p3S(pyd)), d0 = Math.abs(p3Gn(p3S(pool[0])) - g), best = pool.filter(function (i) { return Math.abs(p3Gn(p3S(i)) - g) === d0; }); if (best.length >= k) first = best; }
     var c = first.filter(function (i) { return ex.indexOf(i) < 0; });
-    while (o.length < k && c.length) { c.sort(function (a, b) { return ((load[a] || 0) - ((pref || []).indexOf(a) >= 0 ? .5 : 0) + Math.random() * .3) - ((load[b] || 0) - ((pref || []).indexOf(b) >= 0 ? .5 : 0) + Math.random() * .3); });
+    // PRS3: pada beban sama, utamakan gred paling hampir PYD (gred tinggi hanya layak untuk PYD gred tinggi, jadi beban seimbang)
+    var gp = p3Gn(p3S(pyd)), gd = function (i) { return role === "PRS3" ? Math.abs(gp - p3Gn(p3S(i))) * .08 : 0; };
+    while (o.length < k && c.length) { c.sort(function (a, b) { return ((load[a] || 0) - ((pref || []).indexOf(a) >= 0 ? .5 : 0) + gd(a) + Math.random() * .3) - ((load[b] || 0) - ((pref || []).indexOf(b) >= 0 ? .5 : 0) + gd(b) + Math.random() * .3); });
       var i = c.shift(); o.push(i); ex.push(i); load[i] = (load[i] || 0) + 1; }
     return o; };
   return {PRS2: take("PRS2", k2), PRS3: take("PRS3", k3)};
