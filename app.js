@@ -654,7 +654,7 @@ async function p3Load() {
 function rP3p() {
   var y0 = new Date().getFullYear(); if (!$("p3Y").options.length) { opts($("p3Y"), [y0 + 1, y0, y0 - 1].map(String)); $("p3Y").value = String(y0); }
   if (!P3.ok) { if (!P3.busy && !P3.err) p3Load(); return; }
-  var ys = uniq([y0, y0 - 1, y0 + 1].concat(P3.nilai.map(function (n) { return +n.TAHUN; }))).sort(function (a, b) { return b - a; });
+  var ys = uniq([y0, y0 - 1, y0 + 1, Math.max.apply(null, [y0].concat(P3.nilai.map(function (n) { return +n.TAHUN || 0; }))) + 1].concat(P3.nilai.map(function (n) { return +n.TAHUN; }))).sort(function (a, b) { return b - a; });
   if (!P3.yInit) { P3.yInit = 1; var sv = ""; try { sv = localStorage.getItem("p3Y") || ""; } catch (e) {}
     var mx = Math.max.apply(null, [y0].concat(P3.nilai.map(function (n) { return +n.TAHUN || 0; }))); $("p3Y").value = ""; P3.ySel = sv || String(mx); P3.n2 = null; P3.built = ""; }
   var yv = P3.ySel || $("p3Y").value; P3.ySel = ""; opts($("p3Y"), ys.map(String)); $("p3Y").value = ys.indexOf(+yv) >= 0 ? yv : String(y0);
