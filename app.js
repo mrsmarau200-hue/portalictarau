@@ -834,11 +834,13 @@ function p3Pool(pyd, role) {
   var guru = A.filter(function (s) { return s.KATEGORI === "Guru" && !p3PT(s); });
   if (role === "PRS2") { var sj = guru.filter(function (s) { return s.JABATAN === P.JABATAN; }), g = p3Gn(P), md = Math.min.apply(null, sj.map(function (s) { return Math.abs(p3Gn(s) - g); }));
     return sj.filter(function (s) { return Math.abs(p3Gn(s) - g) === md; }).concat(sj.filter(function (s) { return Math.abs(p3Gn(s) - g) !== md; })); }
-  if (p3Gn(P) === 9) return A.filter(function (s) { return s.KATEGORI === "Staf" && !p3PT(s) && p3Gn(s) >= 2 && p3Gn(s) <= 6; });
+  if (p3Gn(P) === 9) return guru.filter(function (s) { return p3Gn(s) <= 9 && s.PERANAN !== "Ketua Jabatan"; }).concat(A.filter(function (s) { return s.KATEGORI === "Staf" && !p3PT(s) && p3Gn(s) >= 2 && p3Gn(s) <= 6; }));
   var kj = P.PERANAN === "Ketua Jabatan";
   return guru.filter(function (s) { return le(s) && (kj || s.PERANAN !== "Ketua Jabatan"); });
 }
-function p3Beban(y, skip) { var l = {}; P3.nilai.forEach(function (n) { if (+n.TAHUN === y && n.ID !== skip) p3All(n).forEach(function (i) { l[i] = (l[i] || 0) + 1; }); }); return l; }
+function p3Beban(y, skip) { var l = {}; P3.nilai.forEach(function (n) { if (+n.TAHUN === y && n.ID !== skip) p3LoadAdd(l, n); }); return l; }
+function p3LoadAdd(l, n) { // beban keseluruhan + beban ikut peranan (PRS2:/PRS3:) supaya setiap orang dapat 1 PRS2 dan 1 PRS3
+  p3All(n).forEach(function (i) { l[i] = (l[i] || 0) + 1; }); ["PRS2", "PRS3"].forEach(function (r) { p3Ids(n, r).forEach(function (i) { l[r + ":" + i] = (l[r + ":" + i] || 0) + 1; }); }); }
 function p3Auto(pyd, ppp, k2, k3, pref, load) {
   // pilih k2 PRS2 dan k3 PRS3 ikut peraturan; utamakan nama tahun lepas (pref) dan beban paling rendah
   var ex = [pyd, ppp], take = function (role, k) {
@@ -846,16 +848,17 @@ function p3Auto(pyd, ppp, k2, k3, pref, load) {
     if (role === "PRS2" && pool.length) { var g = p3Gn(p3S(pyd)), d0 = Math.abs(p3Gn(p3S(pool[0])) - g), best = pool.filter(function (i) { return Math.abs(p3Gn(p3S(i)) - g) === d0; }); if (best.length >= k) first = best; }
     var c = first.filter(function (i) { return ex.indexOf(i) < 0; });
     // PRS3: pada beban sama, utamakan gred paling hampir PYD (gred tinggi hanya layak untuk PYD gred tinggi, jadi beban seimbang)
+    var sc = function (i) { return (load[role + ":" + i] || 0) * 2 + (load[i] || 0) * .3 - ((pref || []).indexOf(i) >= 0 ? .3 : 0) + gd(i) + Math.random() * .3; };
     var gp = p3Gn(p3S(pyd)), gd = function (i) { return role === "PRS3" ? Math.abs(gp - p3Gn(p3S(i))) * .08 : 0; };
-    while (o.length < k && c.length) { c.sort(function (a, b) { return ((load[a] || 0) - ((pref || []).indexOf(a) >= 0 ? .5 : 0) + gd(a) + Math.random() * .3) - ((load[b] || 0) - ((pref || []).indexOf(b) >= 0 ? .5 : 0) + gd(b) + Math.random() * .3); });
-      var i = c.shift(); o.push(i); ex.push(i); load[i] = (load[i] || 0) + 1; }
+    while (o.length < k && c.length) { c.sort(function (a, b) { return sc(a) - sc(b); });
+      var i = c.shift(); o.push(i); ex.push(i); load[i] = (load[i] || 0) + 1; load[role + ":" + i] = (load[role + ":" + i] || 0) + 1; }
     return o; };
   return {PRS2: take("PRS2", k2), PRS3: take("PRS3", k3)};
 }
 $("p3Gen").onclick = async function () {
   var y = p3Y(), py = y - 1, b = p3Bil(y), act = {}, cur = {}, load = {};
   P3.staf.forEach(function (s) { act[s.ID] = s.STATUS !== "Dipadam" && (s.STATUS !== "Tidak Aktif" || /^X/.test(s.ID)); });
-  P3.nilai.forEach(function (n) { if (+n.TAHUN === y) { cur[n.PYD] = 1; p3All(n).forEach(function (i) { load[i] = (load[i] || 0) + 1; }); } });
+  P3.nilai.forEach(function (n) { if (+n.TAHUN === y) { cur[n.PYD] = 1; p3LoadAdd(load, n); } });
   var prev = P3.nilai.filter(function (n) { return +n.TAHUN === py && !cur[n.PYD] && act[n.PYD] && !p3Off(P3.staf.find(function (s) { return s.ID === n.PYD; })); });
   if (!prev.length) { toast(P3.nilai.some(function (n) { return +n.TAHUN === py; }) ? "Semua PYD " + py + " sudah ada rekod " + y + "." : "Tiada rekod tahun " + py + " untuk dijadikan asas."); return; }
   if (!confirm("Jana " + prev.length + " rekod tahun " + y + " daripada susunan " + py + "?\n\nPPP dikekalkan. " + b.prs2 + " PRS2 dan " + b.prs3 + " PRS3 dipilih daripada penilai " + py + " orang itu, diagihkan supaya beban seimbang. Rekod sedia ada " + y + " tidak diubah.")) return;
