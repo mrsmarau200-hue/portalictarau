@@ -170,6 +170,7 @@ function route_(q) {
     case 'p3pBulk': return admin_(u) || locked_(function () { return p3pBulk_(u, q.rows || []); });
     case 'p3pSet': return admin_(u) || locked_(function () { return p3pSet_(u, q.data || {}); });
     case 'p3pStaf': return admin_(u) || locked_(function () { return p3pStaf_(u, q.data || {}); });
+    case 'p3pStafDel': return admin_(u) || locked_(function () { return p3pStafDel_(u, q); });
     case 'logout': CacheService.getScriptCache().remove('t_' + q.token); return {ok:true};
   }
   return {ok:false, error:'bad'};
@@ -608,6 +609,30 @@ function p3pDel_(u, q) {
   var sh = p3pSh_('PENILAIAN'), r = findRow_(sh, 'ID', q.id);
   if (!r) return {ok:false, error:'Rekod tidak dijumpai'};
   sh.deleteRow(r); log_(u.id, 'p3p padam', q.id, ''); return {ok:true};
+}
+function p3pStafDel_(u, q) {
+  // Padam staf: kosongkan namanya dari rekod penilaian tahun q.tahun dan seterusnya.
+  // Jika masih ada dalam rekod tahun lebih awal, baris STAF dikekalkan sebagai Tidak Aktif (sejarah tak rosak).
+  var id = str_(q.id), y = Number(q.tahun), sh = p3pSh_('PENILAIAN'), st = p3pSh_('STAF');
+  var rs = findRow_(st, 'ID', id); if (!id || !rs) return {ok:false, error:'Staf tidak dijumpai'};
+  if (!(y >= 2020 && y <= 2100)) return {ok:false, error:'Tahun tidak sah'};
+  var h = header_(sh), rows = read_(sh), lama = false, buang = 0, kosong = 0, del = [];
+  var cut = function (ids, kats) { var a = p3pList_(ids), k = p3pList_(kats), oa = [], ok = []; a.forEach(function (x, i) { if (x && x !== id) { oa.push(x); ok.push(k[i] || ''); } }); return [oa.join(','), ok.join(',')]; };
+  rows.forEach(function (r, i) {
+    var all = [r.PYD, r.PPP].concat(p3pList_(r.PRS2), p3pList_(r.PRS3));
+    if (all.indexOf(id) < 0) return;
+    if (Number(r.TAHUN) < y) { lama = true; return; }
+    if (r.PYD === id) { del.push(i + 2); buang++; return; }
+    var o = {}, a = cut(r.PRS2, r.PRS2_KAT), b = cut(r.PRS3, r.PRS3_KAT);
+    if (r.PPP === id) { o.PPP = ''; o.PPP_KAT = ''; }
+    o.PRS2 = a[0]; o.PRS2_KAT = a[1]; o.PRS3 = b[0]; o.PRS3_KAT = b[1];
+    setObj_(sh, i + 2, o); kosong++;
+  });
+  del.sort(function (a, b) { return b - a; }).forEach(function (r) { sh.deleteRow(r); });
+  if (lama) setObj_(st, rs, {STATUS:'Tidak Aktif', DIKEMASKINI:new Date()});
+  else st.deleteRow(rs);
+  log_(u.id, 'p3p padam staf', id, y + ' kosong ' + kosong + ' buang ' + buang);
+  return {ok:true, kekal:lama, kosong:kosong, buang:buang};
 }
 function p3pStaf_(u, d) {
   var sh = p3pSh_('STAF'), nama = str_(d.NAMA).toUpperCase(), kp = String(d.NO_KP || '').replace(/[^0-9]/g, '');

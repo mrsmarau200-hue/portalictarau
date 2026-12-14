@@ -768,7 +768,7 @@ function p3Staf() {
     .sort(function (a, b) { return p3JabN(a.j) - p3JabN(b.j) || a.j.localeCompare(b.j) || a.r - b.r || a.s.NAMA.localeCompare(b.s.NAMA, "ms"); });
   $("p3sB").innerHTML = L.map(function (x, i) { var s = x.s, ak = s.STATUS !== "Tidak Aktif", n = L.filter(function (y) { return y.j === x.j; }).length;
     return (i === 0 || L[i - 1].j !== x.j ? '<tr><td colspan="8" style="background:var(--grnbg);color:var(--grn);font-weight:700">' + esc(x.j) + " (" + n + ")</td></tr>" : "") +
-      "<tr><td>" + esc(s.NAMA) + '</td><td style="white-space:nowrap">' + (s.NO_KP ? esc(s.NO_KP) : '<span class="small">belum diisi</span>') + "</td><td>" + esc(s.GRED) + "</td><td>" + esc(s.KATEGORI) + "</td><td>" + esc(s.PERANAN) + "</td><td>" + esc(s.JABATAN) + "</td><td>" + (ak ? '<span class="tag t-ok">Aktif</span>' : '<span class="tag t-mut">Tidak aktif</span>') + '</td><td style="white-space:nowrap"><button class="b2 sm" data-se="' + esc(s.ID) + '">Edit</button> <button class="b2 sm" data-st="' + esc(s.ID) + '">' + (ak ? "Nyahaktif" : "Aktifkan") + "</button></td></tr>"; }).join("") || '<tr><td colspan="8" class="small">Tiada rekod.</td></tr>';
+      "<tr><td>" + esc(s.NAMA) + '</td><td style="white-space:nowrap">' + (s.NO_KP ? esc(s.NO_KP) : '<span class="small">belum diisi</span>') + "</td><td>" + esc(s.GRED) + "</td><td>" + esc(s.KATEGORI) + "</td><td>" + esc(s.PERANAN) + "</td><td>" + esc(s.JABATAN) + "</td><td>" + (ak ? '<span class="tag t-ok">Aktif</span>' : '<span class="tag t-mut">Tidak aktif</span>') + '</td><td style="white-space:nowrap"><button class="b2 sm" data-se="' + esc(s.ID) + '">Edit</button> <button class="b2 sm" data-st="' + esc(s.ID) + '">' + (ak ? "Nyahaktif" : "Aktifkan") + '</button> <button class="b2 sm red" data-sx="' + esc(s.ID) + '">Padam</button></td></tr>'; }).join("") || '<tr><td colspan="8" class="small">Tiada rekod.</td></tr>';
   $("p3sCnt").textContent = L.length + " orang";
 }
 
@@ -916,7 +916,15 @@ $("p3sq").oninput = p3Staf; $("p3sJ").onchange = p3Staf; $("p3sK").onchange = p3
 $("p3sCan").onclick = p3sReset;
 $("p3sB").onclick = async function (e) {
   var b = e.target.closest("button"); if (!b) return;
-  var s = p3S(b.dataset.se || b.dataset.st); if (!s) return;
+  var s = p3S(b.dataset.se || b.dataset.st || b.dataset.sx); if (!s) return;
+  if (b.dataset.sx) {
+    var y = p3Y(), nP = 0, nN = 0, nL = 0;
+    P3.nilai.forEach(function (n) { var a = p3All(n).concat([n.PYD]); if (a.indexOf(s.ID) < 0) return; if (Number(n.TAHUN) < Number(y)) nL++; else if (n.PYD === s.ID) nP++; else nN++; });
+    if (!confirm("Padam " + s.NAMA + "?\n\n• Nama dia akan dikosongkan dari " + nN + " rekod penilaian tahun " + y + " dan ke atas" + (nP ? "\n• Rekod dia sebagai PYD tahun " + y + " ke atas akan dipadam" : "") + (nL ? "\n• Rekod tahun sebelum " + y + " tidak diusik; nama dia kekal di situ sebagai Tidak Aktif" : "") + "\n\nLepas padam, sila isi semula penilai yang kosong.")) return;
+    try { var j = await call("p3pStafDel", {id: s.ID, tahun: y}); toast(s.NAMA + " dipadam. " + j.kosong + " rekod dikosongkan" + (j.buang ? ", " + j.buang + " rekod PYD dipadam" : "") + "."); if (P3.sEdit && P3.sEdit.ID === s.ID) p3sReset(); P3.ok = false; await p3Load(); }
+    catch (x) { toast(x.message === "bad" ? "Apps Script belum dikemas kini. Tampal Code.gs baharu dan Deploy > New version." : x.message); }
+    return;
+  }
   if (b.dataset.se) { P3.sEdit = s; $("p3SH").textContent = "Edit: " + s.NAMA; $("p3sNama").value = s.NAMA; $("p3sKp").value = s.NO_KP || ""; $("p3sGred").value = s.GRED || ""; $("p3sKat").value = s.KATEGORI || "Guru"; $("p3sPer").value = s.PERANAN || ""; $("p3sSt").value = s.STATUS || "Aktif"; $("p3sJw").value = s.JAWATAN || ""; $("p3sJb").value = s.JABATAN || ""; $("p3sCan").classList.remove("hide"); $("p3sMsg").textContent = ""; $("p3SH").scrollIntoView({behavior: "smooth", block: "center"}); return; }
   var d = p3sData(s); d.STATUS = s.STATUS === "Tidak Aktif" ? "Aktif" : "Tidak Aktif";
   try { await call("p3pStaf", {data: d}); s.STATUS = d.STATUS; rP3p(); } catch (x) { toast(x.message); }
