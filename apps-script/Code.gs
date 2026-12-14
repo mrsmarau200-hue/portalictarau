@@ -612,7 +612,7 @@ function p3pDel_(u, q) {
 }
 function p3pStafDel_(u, q) {
   // Padam staf: kosongkan namanya dari rekod penilaian tahun q.tahun dan seterusnya.
-  // Jika masih ada dalam rekod tahun lebih awal, baris STAF dikekalkan sebagai Tidak Aktif (sejarah tak rosak).
+  // Jika masih ada dalam rekod tahun lebih awal, baris STAF dikekalkan dengan STATUS Dipadam (tersorok, sejarah tak rosak).
   var id = str_(q.id), y = Number(q.tahun), sh = p3pSh_('PENILAIAN'), st = p3pSh_('STAF');
   var rs = findRow_(st, 'ID', id); if (!id || !rs) return {ok:false, error:'Staf tidak dijumpai'};
   if (!(y >= 2020 && y <= 2100)) return {ok:false, error:'Tahun tidak sah'};
@@ -629,7 +629,7 @@ function p3pStafDel_(u, q) {
     setObj_(sh, i + 2, o); kosong++;
   });
   del.sort(function (a, b) { return b - a; }).forEach(function (r) { sh.deleteRow(r); });
-  if (lama) setObj_(st, rs, {STATUS:'Tidak Aktif', DIKEMASKINI:new Date()});
+  if (lama) setObj_(st, rs, {STATUS:'Dipadam', DIKEMASKINI:new Date()});
   else st.deleteRow(rs);
   log_(u.id, 'p3p padam staf', id, y + ' kosong ' + kosong + ' buang ' + buang);
   return {ok:true, kekal:lama, kosong:kosong, buang:buang};

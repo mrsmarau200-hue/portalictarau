@@ -640,7 +640,8 @@ function p3Y() { return +$("p3Y").value || new Date().getFullYear(); }
 function p3Bil(y) { var t = P3.tetapan.find(function (x) { return +x.TAHUN === y; }), d = y <= 2026 ? 3 : 1; return {prs2: t && +t.BIL_PRS2 || d, prs3: t && +t.BIL_PRS3 || d}; }
 function p3Def() { var b = p3Bil(p3Y()); P3.n2 = b.prs2; P3.n3 = b.prs3; }
 function p3Slots() { if (P3.n2 == null) p3Def(); var o = [{r: "PPP", i: 0}]; for (var i = 0; i < P3.n2; i++) o.push({r: "PRS2", i: i}); for (i = 0; i < P3.n3; i++) o.push({r: "PRS3", i: i}); return o; }
-function p3Aktif() { return P3.staf.filter(function (s) { return s.STATUS !== "Tidak Aktif"; }); }
+function p3Off(s) { return !s || s.STATUS === "Tidak Aktif" || s.STATUS === "Dipadam"; }
+function p3Aktif() { return P3.staf.filter(function (s) { return !p3Off(s); }); }
 function p3Ikut(k) { return p3Aktif().concat(P3.staf.filter(function (s) { return s.STATUS === "Tidak Aktif" && p3Jab(s.ID) === "LUAR MRSM ARAU"; })).filter(function (s) { return !k || k === "Semua" ? true : (k === "Pengurusan Tertinggi" || k === "Ketua Jabatan") ? s.PERANAN === k : (k === "Guru" || k === "Staf") ? s.KATEGORI === k : p3Jab(s.ID) === k; }).sort(function (a, b) { return a.NAMA.localeCompare(b.NAMA, "ms"); }); }
 function p3Rek() { var y = p3Y(); return P3.nilai.filter(function (n) { return +n.TAHUN === y; }); }
 async function p3Load() {
@@ -763,12 +764,12 @@ function p3Staf() {
   var q = $("p3sq").value.trim().toLowerCase(), k = $("p3sK").value, st = $("p3sS").value, jf = $("p3sJ").value;
   var js = uniq(P3.staf.map(function (s) { return p3Jab(s.ID); })).sort(function (a, b) { return p3JabN(a) - p3JabN(b) || a.localeCompare(b); });
   var jv = jf; $("p3sJ").innerHTML = '<option value="">Semua</option>' + js.map(function (j) { return '<option value="' + esc(j) + '">' + esc(j) + "</option>"; }).join(""); $("p3sJ").value = jv;
-  var L = P3.staf.filter(function (s) { return (!k || s.KATEGORI === k) && (!st || (s.STATUS || "Aktif") === st) && (!jf || p3Jab(s.ID) === jf) && (!q || [s.NAMA, s.NO_KP, s.GRED, s.JABATAN, s.JAWATAN, s.PERANAN].join(" ").toLowerCase().indexOf(q) >= 0); })
+  var L = P3.staf.filter(function (s) { return (!k || s.KATEGORI === k) && (st ? (s.STATUS || "Aktif") === st : s.STATUS !== "Dipadam") && (!jf || p3Jab(s.ID) === jf) && (!q || [s.NAMA, s.NO_KP, s.GRED, s.JABATAN, s.JAWATAN, s.PERANAN].join(" ").toLowerCase().indexOf(q) >= 0); })
     .map(function (s) { return {s: s, j: p3Jab(s.ID), r: p3Pk(s.ID)}; })
     .sort(function (a, b) { return p3JabN(a.j) - p3JabN(b.j) || a.j.localeCompare(b.j) || a.r - b.r || a.s.NAMA.localeCompare(b.s.NAMA, "ms"); });
-  $("p3sB").innerHTML = L.map(function (x, i) { var s = x.s, ak = s.STATUS !== "Tidak Aktif", n = L.filter(function (y) { return y.j === x.j; }).length;
+  $("p3sB").innerHTML = L.map(function (x, i) { var s = x.s, ak = !p3Off(s), dp = s.STATUS === "Dipadam", n = L.filter(function (y) { return y.j === x.j; }).length;
     return (i === 0 || L[i - 1].j !== x.j ? '<tr><td colspan="8" style="background:var(--grnbg);color:var(--grn);font-weight:700">' + esc(x.j) + " (" + n + ")</td></tr>" : "") +
-      "<tr><td>" + esc(s.NAMA) + '</td><td style="white-space:nowrap">' + (s.NO_KP ? esc(s.NO_KP) : '<span class="small">belum diisi</span>') + "</td><td>" + esc(s.GRED) + "</td><td>" + esc(s.KATEGORI) + "</td><td>" + esc(s.PERANAN) + "</td><td>" + esc(s.JABATAN) + "</td><td>" + (ak ? '<span class="tag t-ok">Aktif</span>' : '<span class="tag t-mut">Tidak aktif</span>') + '</td><td style="white-space:nowrap"><button class="b2 sm" data-se="' + esc(s.ID) + '">Edit</button> <button class="b2 sm" data-st="' + esc(s.ID) + '">' + (ak ? "Nyahaktif" : "Aktifkan") + '</button> <button class="b2 sm red" data-sx="' + esc(s.ID) + '">Padam</button></td></tr>'; }).join("") || '<tr><td colspan="8" class="small">Tiada rekod.</td></tr>';
+      "<tr><td>" + esc(s.NAMA) + '</td><td style="white-space:nowrap">' + (s.NO_KP ? esc(s.NO_KP) : '<span class="small">belum diisi</span>') + "</td><td>" + esc(s.GRED) + "</td><td>" + esc(s.KATEGORI) + "</td><td>" + esc(s.PERANAN) + "</td><td>" + esc(s.JABATAN) + "</td><td>" + (ak ? '<span class="tag t-ok">Aktif</span>' : dp ? '<span class="tag t-bad">Dipadam</span>' : '<span class="tag t-mut">Tidak aktif</span>') + '</td><td style="white-space:nowrap"><button class="b2 sm" data-se="' + esc(s.ID) + '">Edit</button> <button class="b2 sm" data-st="' + esc(s.ID) + '">' + (ak ? "Nyahaktif" : dp ? "Pulihkan" : "Aktifkan") + "</button>" + (dp ? "" : ' <button class="b2 sm red" data-sx="' + esc(s.ID) + '">Padam</button>') + "</td></tr>"; }).join("") || '<tr><td colspan="8" class="small">Tiada rekod.</td></tr>';
   $("p3sCnt").textContent = L.length + " orang";
 }
 
@@ -806,9 +807,9 @@ function p3Auto(pyd, ppp, k2, k3, pref, load) {
 }
 $("p3Gen").onclick = async function () {
   var y = p3Y(), py = y - 1, b = p3Bil(y), act = {}, cur = {}, load = {};
-  P3.staf.forEach(function (s) { act[s.ID] = s.STATUS !== "Tidak Aktif" || /^X/.test(s.ID); });
+  P3.staf.forEach(function (s) { act[s.ID] = s.STATUS !== "Dipadam" && (s.STATUS !== "Tidak Aktif" || /^X/.test(s.ID)); });
   P3.nilai.forEach(function (n) { if (+n.TAHUN === y) { cur[n.PYD] = 1; p3All(n).forEach(function (i) { load[i] = (load[i] || 0) + 1; }); } });
-  var prev = P3.nilai.filter(function (n) { return +n.TAHUN === py && !cur[n.PYD] && act[n.PYD] && (P3.staf.find(function (s) { return s.ID === n.PYD; }) || {}).STATUS !== "Tidak Aktif"; });
+  var prev = P3.nilai.filter(function (n) { return +n.TAHUN === py && !cur[n.PYD] && act[n.PYD] && !p3Off(P3.staf.find(function (s) { return s.ID === n.PYD; })); });
   if (!prev.length) { toast(P3.nilai.some(function (n) { return +n.TAHUN === py; }) ? "Semua PYD " + py + " sudah ada rekod " + y + "." : "Tiada rekod tahun " + py + " untuk dijadikan asas."); return; }
   if (!confirm("Jana " + prev.length + " rekod tahun " + y + " daripada susunan " + py + "?\n\nPPP dikekalkan. " + b.prs2 + " PRS2 dan " + b.prs3 + " PRS3 dipilih daripada penilai " + py + " orang itu, diagihkan supaya beban seimbang. Rekod sedia ada " + y + " tidak diubah.")) return;
   prev.forEach(function (n) { load[n.PPP] = (load[n.PPP] || 0) + 1; });
@@ -920,13 +921,13 @@ $("p3sB").onclick = async function (e) {
   if (b.dataset.sx) {
     var y = p3Y(), nP = 0, nN = 0, nL = 0;
     P3.nilai.forEach(function (n) { var a = p3All(n).concat([n.PYD]); if (a.indexOf(s.ID) < 0) return; if (Number(n.TAHUN) < Number(y)) nL++; else if (n.PYD === s.ID) nP++; else nN++; });
-    if (!confirm("Padam " + s.NAMA + "?\n\n• Nama dia akan dikosongkan dari " + nN + " rekod penilaian tahun " + y + " dan ke atas" + (nP ? "\n• Rekod dia sebagai PYD tahun " + y + " ke atas akan dipadam" : "") + (nL ? "\n• Rekod tahun sebelum " + y + " tidak diusik; nama dia kekal di situ sebagai Tidak Aktif" : "") + "\n\nLepas padam, sila isi semula penilai yang kosong.")) return;
+    if (!confirm("Padam " + s.NAMA + "?\n\n• Nama dia akan dikosongkan dari " + nN + " rekod penilaian tahun " + y + " dan ke atas" + (nP ? "\n• Rekod dia sebagai PYD tahun " + y + " ke atas akan dipadam" : "") + (nL ? "\n• Rekod tahun sebelum " + y + " tidak diusik (nama dia masih keluar dalam rekod lama tu)" : "") + "\n• Nama dia hilang dari senarai staf dan senarai pilihan penilai" + "\n\nLepas padam, sila isi semula penilai yang kosong.")) return;
     try { var j = await call("p3pStafDel", {id: s.ID, tahun: y}); toast(s.NAMA + " dipadam. " + j.kosong + " rekod dikosongkan" + (j.buang ? ", " + j.buang + " rekod PYD dipadam" : "") + "."); if (P3.sEdit && P3.sEdit.ID === s.ID) p3sReset(); P3.ok = false; await p3Load(); }
     catch (x) { toast(x.message === "bad" ? "Apps Script belum dikemas kini. Tampal Code.gs baharu dan Deploy > New version." : x.message); }
     return;
   }
   if (b.dataset.se) { P3.sEdit = s; $("p3SH").textContent = "Edit: " + s.NAMA; $("p3sNama").value = s.NAMA; $("p3sKp").value = s.NO_KP || ""; $("p3sGred").value = s.GRED || ""; $("p3sKat").value = s.KATEGORI || "Guru"; $("p3sPer").value = s.PERANAN || ""; $("p3sSt").value = s.STATUS || "Aktif"; $("p3sJw").value = s.JAWATAN || ""; $("p3sJb").value = s.JABATAN || ""; $("p3sCan").classList.remove("hide"); $("p3sMsg").textContent = ""; $("p3SH").scrollIntoView({behavior: "smooth", block: "center"}); return; }
-  var d = p3sData(s); d.STATUS = s.STATUS === "Tidak Aktif" ? "Aktif" : "Tidak Aktif";
+  var d = p3sData(s); d.STATUS = p3Off(s) ? "Aktif" : "Tidak Aktif";
   try { await call("p3pStaf", {data: d}); s.STATUS = d.STATUS; rP3p(); } catch (x) { toast(x.message); }
 };
 $("p3sSave").onclick = async function () {
