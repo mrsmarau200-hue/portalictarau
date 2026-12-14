@@ -778,7 +778,23 @@ function p3AnList() {
   return p3AnRows().filter(function (r) { return !f || r.jb === f; }).sort(function (a, b) { return o === "n" ? p3Nm(a.id).localeCompare(p3Nm(b.id)) : o === "p" ? (b.p - a.p || b.t - a.t) : (b.t - a.t || b.p - a.p) || p3Nm(a.id).localeCompare(p3Nm(b.id)); });
 }
 $("p3AnF").onchange = p3Stat; $("p3AnO").onchange = p3Stat;
-$("p3AnX").onclick = function () { var L = p3AnList(); doXls({title: "ANALISIS BEBAN PENILAI P3P TAHUN " + p3Y(), sub: L.length + " staf", xh: ["Nama", "Gred", "Jabatan", "PPP", "PRS2", "PRS3", "PRS", "Jumlah"], xr: L.map(function (r) { var s = p3S(r.id) || {}; return [p3Nm(r.id), s.GRED || "", r.jb, r.v[0], r.v[1], r.v[2], r.p, r.t]; })}); };
+function p3AnRep(all) {
+  // Format ikut template ANALISIS pengguna: NO, JABATAN, NAMA, JAWATAN, PYD, PPP, PRS2 (setiap ruang), PRS3 (setiap ruang), JUMLAH
+  var R = p3Rows(), C = p3Cols(R), n2 = C.n2, n3 = C.n3, cnt = {}, i;
+  R.forEach(function (r) { C.ids(r.n).forEach(function (id, k) { if (!id) return; var c = cnt[id] = cnt[id] || new Array(2 + n2 + n3).fill(0); c[k]++; }); });
+  var L = all ? p3AnRows() : p3AnList(), seen = {}, ord = [];
+  R.forEach(function (r) { if (!seen[r.n.PYD]) { seen[r.n.PYD] = 1; ord.push(r.n.PYD); } });
+  if (all) { L.forEach(function (r) { if (!seen[r.id]) { seen[r.id] = 1; ord.push(r.id); } }); } else ord = L.map(function (r) { return r.id; });
+  var H = ["NO.", "JABATAN", "NAMA", "JAWATAN", "PYD", "PPP"], hc = ["404040", "404040", "404040", "404040", "404040", "2F5597"];
+  for (i = 1; i <= n2; i++) { H.push(n2 > 1 ? "PRS2 (" + i + ")" : "PRS2"); hc.push("ED7D31"); }
+  for (i = 1; i <= n3; i++) { H.push(n3 > 1 ? "PRS3 (" + i + ")" : "PRS3"); hc.push("548235"); }
+  H.push("JUMLAH PENILAI"); hc.push("9DC3E6");
+  var xr = ord.map(function (id, k) { var s = p3S(id) || {}, c = cnt[id] || new Array(2 + n2 + n3).fill(0), t = c.slice(1).reduce(function (a, b) { return a + b; }, 0);
+    return [k + 1, p3Jab(id), p3Nm(id), s.JAWATAN || ""].concat(c, [t]); });
+  return {sheet: "ANALISIS", title: "ANALISIS BEBAN PENILAI P3P TAHUN " + p3Y(), sub: R.length + " PYD · " + n2 + " PRS2 dan " + n3 + " PRS3 setiap PYD · Jumlah penilai = PPP + PRS2 + PRS3", xh: H, xr: xr, hcol: hc, tcol: H.length - 1, num: 4, filter: true,
+    cols: [{wch: 5}, {wch: 16}, {wch: 40}, {wch: 34}].concat(H.slice(4).map(function () { return {wch: 9}; }))};
+}
+$("p3AnX").onclick = function () { doXls(p3AnRep()); };
 function p3Belum() {
   var done = {}; p3Rek().forEach(function (n) { done[n.PYD] = 1; });
   var L = p3Aktif().filter(function (s) { return !done[s.ID]; }).sort(function (a, b) { return a.NAMA.localeCompare(b.NAMA, "ms"); });
@@ -963,7 +979,7 @@ function p3Report() {
     cols: H.map(function (h, i) { return {wch: i === 0 ? 5 : 38}; }), html: out};
 }
 $("p3Prn").onclick = function () { var r = p3Report(); preview(paper(r.title, r.sub, r.html)); };
-$("p3Xls").onclick = function () { doXls(p3Report()); };
+$("p3Xls").onclick = function () { var r = p3Report(); r.sheet = "Senarai Penilai"; r.extra = [p3AnRep(true)]; doXls(r); };
 $("p3sq").oninput = p3Staf; $("p3sJ").onchange = p3Staf; $("p3sK").onchange = p3Staf; $("p3sS").onchange = p3Staf;
 $("p3sCan").onclick = p3sReset;
 $("p3sB").onclick = async function (e) {
@@ -1094,14 +1110,16 @@ function xlsStyle(ws, r, nc) {
     var ref = XLSX.utils.encode_cell({r: R, c: C}), c = ws[ref] || (ws[ref] = {t: "s", v: ""}), st = {font: {name: "Arial", sz: 10}, alignment: {vertical: "top", wrapText: true}};
     if (R === 0) st = {font: {name: "Arial", sz: 14, bold: true, color: {rgb: "14573B"}}};
     else if (R < hdr) st = {font: {name: "Arial", sz: 10, italic: true, color: {rgb: "555555"}}};
-    else if (R === hdr) st = {font: {name: "Arial", sz: 10, bold: true, color: {rgb: "FFFFFF"}}, fill: {fgColor: {rgb: "14573B"}}, alignment: {horizontal: "center", vertical: "center", wrapText: true}, border: {top: md, bottom: md, left: th, right: th}};
+    else if (R === hdr) st = {font: {name: "Arial", sz: 10, bold: true, color: {rgb: r.hcol && r.hcol[C] === "9DC3E6" ? "000000" : "FFFFFF"}}, fill: {fgColor: {rgb: (r.hcol && r.hcol[C]) || "14573B"}}, alignment: {horizontal: "center", vertical: "center", wrapText: true}, border: {top: md, bottom: md, left: th, right: th}};
     else if (grp.indexOf(R) >= 0) st = {font: {name: "Arial", sz: 10, bold: true, color: {rgb: "14573B"}}, fill: {fgColor: {rgb: "E2F0E8"}}, border: {top: md, bottom: md, left: md, right: md}};
     else if (bOf[R]) { var b = bOf[R], f = R === b[0];
       st.border = {left: C === 0 ? md : th, right: C === nc - 1 ? md : th, top: f ? md : undefined, bottom: R === b[1] ? md : undefined};
       if (!st.border.top) delete st.border.top; if (!st.border.bottom) delete st.border.bottom;
       if (f && C > 0) st.font.bold = true;
       if (C === 0) st.alignment = {horizontal: "center", vertical: "center"}; }
-    else if (R > hdr && R <= A.e.r) st.border = {top: th, bottom: th, left: th, right: th};
+    else if (R > hdr && R <= A.e.r) { st.border = {top: th, bottom: th, left: th, right: th};
+      if (r.num != null && C >= r.num) st.alignment = {horizontal: "center", vertical: "top"};
+      if (r.tcol === C) { st.fill = {fgColor: {rgb: "DDEBF7"}}; st.font.bold = true; } }
     c.s = st;
   }
 }
@@ -1109,12 +1127,16 @@ async function doXls(t) {
   var r = typeof t === "string" ? report(t) : t, name = r.title.replace(/[^A-Za-z0-9 ]/g, "").replace(/\s+/g, "_").slice(0, 60) + ".xlsx";
   try {
     await loadXLSX();
-    var ws = XLSX.utils.aoa_to_sheet(r.aoa || [[r.title], [r.sub], []].concat([r.xh], r.xr)), wb = XLSX.utils.book_new(), nc = (r.xh || []).length || 1;
-    ws["!merges"] = (r.merges || []).concat([{s: {r: 0, c: 0}, e: {r: 0, c: nc - 1}}, {s: {r: 1, c: 0}, e: {r: 1, c: nc - 1}}]);
-    ws["!cols"] = r.cols || r.xh.map(function (h, i) { var m = h.length; r.xr.forEach(function (x) { m = Math.max(m, String(x[i] == null ? "" : x[i]).length); }); return {wch: Math.min(50, m + 2)}; });
-    ws["!rows"] = [{hpt: 24}];
-    try { xlsStyle(ws, r, nc); } catch (x) {}
-    XLSX.utils.book_append_sheet(wb, ws, "Laporan"); XLSX.writeFile(wb, name);
+    var wb = XLSX.utils.book_new();
+    [r].concat(r.extra || []).forEach(function (q, i) {
+      var ws = XLSX.utils.aoa_to_sheet(q.aoa || [[q.title], [q.sub], []].concat([q.xh], q.xr)), nc = (q.xh || []).length || 1;
+      ws["!merges"] = (q.merges || []).concat([{s: {r: 0, c: 0}, e: {r: 0, c: nc - 1}}, {s: {r: 1, c: 0}, e: {r: 1, c: nc - 1}}]);
+      ws["!cols"] = q.cols || q.xh.map(function (h, i) { var m = h.length; q.xr.forEach(function (x) { m = Math.max(m, String(x[i] == null ? "" : x[i]).length); }); return {wch: Math.min(50, m + 2)}; });
+      ws["!rows"] = [{hpt: 24}];
+      try { xlsStyle(ws, q, nc); } catch (x) {}
+      if (q.filter) ws["!autofilter"] = {ref: XLSX.utils.encode_range({s: {r: q.hdr != null ? q.hdr : 3, c: 0}, e: {r: (q.hdr != null ? q.hdr : 3) + q.xr.length, c: nc - 1}})};
+      XLSX.utils.book_append_sheet(wb, ws, (q.sheet || (i ? "Lampiran " + i : "Laporan")).slice(0, 31)); });
+    XLSX.writeFile(wb, name);
   } catch (e) {
     var csv = [r.xh].concat(r.xr).map(function (row) { return row.map(function (c) { c = String(c == null ? "" : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(","); }).join("\r\n");
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], {type: "text/csv"})); a.download = name.replace(/xlsx$/, "csv"); a.click();
