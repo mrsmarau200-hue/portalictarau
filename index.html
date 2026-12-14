@@ -155,7 +155,7 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
    <div class="card hide" id="p3Bl"><div class="hd" style="display:flex;justify-content:space-between"><h2 id="p3BlH" style="margin:0">Belum selesai</h2><button class="x" id="p3BlX">&times;</button></div><div class="wrap"><table><thead><tr><th>Bil</th><th>Nama</th><th>Gred</th><th>Kategori</th><th>Jabatan</th><th></th></tr></thead><tbody id="p3BlB"></tbody></table></div></div>
    <div class="tabs" id="p3Tabs"><button data-t="rek" class="on">Rekod Penilaian</button><button data-t="stf">Pengurusan Nama Staf / Guru</button><button data-t="ana">Analisis Beban Penilai</button></div>
    <div id="p3T-rek">
-    <div class="card"><h2 id="p3FH">Daftar PYD dan Penilai</h2><p class="small" style="margin-top:0">Pilih PYD, kemudian pilih jabatan dan nama penilai. Peraturan: PRS2 dari jabatan sama dan gred setara; PRS3 rawak dari mana-mana jabatan, gred sama atau lebih rendah dari PYD dan bukan KJ (PYD DG9: guru DG9 atau pelaksana pentadbiran gred 2-6). Tekan Isi rawak untuk pilih automatik, atau pilih sendiri. Semua ruang PRS2 wajib diisi. Satu PYD satu rekod setahun; simpan semula akan mengemas kini rekod sedia ada.</p>
+    <div class="card"><h2 id="p3FH">Daftar PYD dan Penilai</h2><p class="small" style="margin-top:0">Pilih PYD, kemudian pilih jabatan dan nama penilai. Peraturan: PRS2 dari jabatan sama dan gred setara; PRS3 rawak dari mana-mana jabatan, gred lebih rendah dari PYD (gred sama hanya jika tiada yang lebih rendah, cth N1/H1) dan bukan KJ (PYD DG9: pelaksana pentadbiran gred 2-6, atau guru DG9 jika perlu). Tekan Isi rawak untuk pilih automatik, atau pilih sendiri. Semua ruang PRS2 wajib diisi. Satu PYD satu rekod setahun; simpan semula akan mengemas kini rekod sedia ada.</p>
      <div class="pk"><b>PYD</b><div><label>Jabatan PYD</label><select id="p3PK"><option value="">Semua</option></select></div><div><label>Nama PYD *</label><select id="p3PYD"></select></div></div>
      <div id="p3Pen"></div>
      <div id="p3Lx" class="hide" style="border:1px dashed var(--grn);border-radius:10px;padding:12px;margin-top:12px"><b id="p3lH">Tambah penilai luar baharu</b><div class="small">Untuk penilai dari luar MRSM Arau (cth Pengarah BPM). Akan disimpan dalam jabatan LUAR MRSM ARAU.</div>
@@ -277,6 +277,6 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
 
 <div id="pv" class="hide"><div class="tb"><button class="hbtn" id="pvP">Cetak / Simpan PDF</button><button class="b2" id="pvX">Tutup</button></div><div id="pvB"></div></div>
 <div class="toast hide" id="toast"></div>
-<script src="app.js?v=20261215e"></script>
+<script src="app.js?v=20261215f"></script>
 </body>
 </html>

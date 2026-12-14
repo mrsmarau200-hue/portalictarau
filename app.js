@@ -822,7 +822,7 @@ $("p3Y").onchange = function () { try { localStorage.setItem("p3Y", $("p3Y").val
 
 /* Peraturan pemilihan penilai (MRSM Arau):
    PRS2 = jabatan sama dengan PYD, gred setara (paling hampir).
-   PRS3 = pegawai bawah seliaan: mana-mana jabatan (rawak), gred sama atau lebih rendah dari PYD, bukan KJ / pengurusan
+   PRS3 = pegawai bawah seliaan: mana-mana jabatan (rawak), utamakan gred LEBIH RENDAH dari PYD (gred sama hanya jika tiada yang lebih rendah, cth N1/H1), bukan KJ / pengurusan
           (kecuali PYD sendiri KJ / pengurusan); PYD gred DG9 dipilih daripada pelaksana (staf pentadbiran) gred 2 hingga 6.
    Staf sokongan dinilai sesama staf; Pengurusan Tertinggi sesama pengurusan / ketua jabatan. */
 function p3Gn(s) { var m = /(\d+)/.exec((s && s.GRED) || ""); return m ? +m[1] : 0; }
@@ -850,7 +850,7 @@ function p3Auto(pyd, ppp, k2, k3, pref, load) {
     var c = first.filter(function (i) { return ex.indexOf(i) < 0; });
     // PRS3: pada beban sama, utamakan gred paling hampir PYD (gred tinggi hanya layak untuk PYD gred tinggi, jadi beban seimbang)
     var sc = function (i) { return (load[role + ":" + i] || 0) * 2 + (load[i] || 0) * .3 - ((pref || []).indexOf(i) >= 0 ? .3 : 0) + gd(i) + Math.random() * .3; };
-    var gp = p3Gn(p3S(pyd)), gd = function (i) { return role === "PRS3" ? Math.abs(gp - p3Gn(p3S(i))) * .08 : 0; };
+    var gp = p3Gn(p3S(pyd)), gd = function (i) { var gi = p3Gn(p3S(i)); return role === "PRS3" ? Math.abs(gp - gi) * .08 + (gi >= gp ? 5 : 0) : 0; }; // PRS3 gred sama hanya jika tiada gred lebih rendah
     while (o.length < k && c.length) { c.sort(function (a, b) { return sc(a) - sc(b); });
       var i = c.shift(); o.push(i); ex.push(i); load[i] = (load[i] || 0) + 1; load[role + ":" + i] = (load[role + ":" + i] || 0) + 1; }
     return o; };
