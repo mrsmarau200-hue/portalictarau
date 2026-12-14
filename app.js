@@ -710,12 +710,15 @@ function p3Reset() { P3.edit = null; p3Def(); P3.built = ""; $("p3PYD").value = 
 function p3Clear() { p3Reset(); $("p3Msg").textContent = ""; p3Build({}); }
 var P3JO = ["PENGURUSAN", "BAHASA", "MATEMATIK", "SAINS", "SAINS SOSIAL", "UNIT KAUNSELING", "PENTADBIRAN"];
 function p3Jab(id) { var s = p3S(id) || {}; if (/^LUAR/i.test(s.JABATAN || "")) return "LUAR MRSM ARAU"; if (s.PERANAN === "Pengurusan Tertinggi") return "PENGURUSAN"; return String(s.JABATAN || "LAIN-LAIN").toUpperCase(); }
+function p3Pk(id) { var s = p3S(id) || {}, w = String(s.JAWATAN || "").toUpperCase();
+  if (s.PERANAN === "Pengurusan Tertinggi") { if (!/TIMBALAN/.test(w) && /PENGETUA/.test(w)) return 0; if (/KOKURIKULUM|KURIKULUM|AKADEMIK/.test(w)) return 1; if (/PEMBANGUNAN PELAJAR/.test(w)) return 2; if (/PEMBANGUNAN BAKAT/.test(w)) return 3; return 4; }
+  return s.PERANAN === "Ketua Jabatan" ? 5 : 6; }
 function p3JabN(j) { var i = P3JO.indexOf(j); return i < 0 ? 50 : i; }
 function p3Rows() {
   var q = $("p3q").value.trim().toLowerCase();
   return p3Rek().map(function (n) { var s = p3S(n.PYD) || {}; return {n: n, nm: s.NAMA || n.PYD}; })
     .filter(function (r) { if (!q) return true; var t = [r.nm, (p3S(r.n.PYD) || {}).NO_KP].concat(p3All(r.n).map(function (id) { return p3Nm(id); })).join(" ").toLowerCase(); return t.indexOf(q) >= 0; })
-    .map(function (r) { r.jb = p3Jab(r.n.PYD); r.kj = (p3S(r.n.PYD) || {}).PERANAN === "Ketua Jabatan" ? 0 : 1; return r; })
+    .map(function (r) { r.jb = p3Jab(r.n.PYD); r.kj = p3Pk(r.n.PYD); return r; })
     .sort(function (a, b) { return p3JabN(a.jb) - p3JabN(b.jb) || a.jb.localeCompare(b.jb) || a.kj - b.kj || a.nm.localeCompare(b.nm, "ms"); });
 }
 function p3Copy(el) {
@@ -761,7 +764,7 @@ function p3Staf() {
   var js = uniq(P3.staf.map(function (s) { return p3Jab(s.ID); })).sort(function (a, b) { return p3JabN(a) - p3JabN(b) || a.localeCompare(b); });
   var jv = jf; $("p3sJ").innerHTML = '<option value="">Semua</option>' + js.map(function (j) { return '<option value="' + esc(j) + '">' + esc(j) + "</option>"; }).join(""); $("p3sJ").value = jv;
   var L = P3.staf.filter(function (s) { return (!k || s.KATEGORI === k) && (!st || (s.STATUS || "Aktif") === st) && (!jf || p3Jab(s.ID) === jf) && (!q || [s.NAMA, s.NO_KP, s.GRED, s.JABATAN, s.JAWATAN, s.PERANAN].join(" ").toLowerCase().indexOf(q) >= 0); })
-    .map(function (s) { return {s: s, j: p3Jab(s.ID), r: s.PERANAN === "Pengurusan Tertinggi" || s.PERANAN === "Ketua Jabatan" ? 0 : 1}; })
+    .map(function (s) { return {s: s, j: p3Jab(s.ID), r: p3Pk(s.ID)}; })
     .sort(function (a, b) { return p3JabN(a.j) - p3JabN(b.j) || a.j.localeCompare(b.j) || a.r - b.r || a.s.NAMA.localeCompare(b.s.NAMA, "ms"); });
   $("p3sB").innerHTML = L.map(function (x, i) { var s = x.s, ak = s.STATUS !== "Tidak Aktif", n = L.filter(function (y) { return y.j === x.j; }).length;
     return (i === 0 || L[i - 1].j !== x.j ? '<tr><td colspan="8" style="background:var(--grnbg);color:var(--grn);font-weight:700">' + esc(x.j) + " (" + n + ")</td></tr>" : "") +
