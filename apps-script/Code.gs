@@ -16,7 +16,8 @@ var P3P_COLS = {
   STAF: ['ID','NAMA','NO_KP','GRED','KATEGORI','PERANAN','JAWATAN','JABATAN','NO_GAJI','STATUS','DIKEMASKINI'],
   PENILAIAN: ['ID','TAHUN','PYD','PPP','PPP_KAT','PRS2','PRS2_KAT','PRS3','PRS3_KAT','TARIKH','OLEH'],
   TETAPAN: ['TAHUN','BIL_PRS2','BIL_PRS3'],
-  SKU: ['ID','TAHUN','KUMPULAN','BIL','PEGAWAI','RUJUKAN','KOD','SKU','SUB_SKU','UNIT','SASARAN','FORMULA','NOTA','DIKEMASKINI']
+  SKU: ['ID','TAHUN','KUMPULAN','BIL','PEGAWAI','RUJUKAN','KOD','SKU','SUB_SKU','UNIT','SASARAN','FORMULA','NOTA','DIKEMASKINI'],
+  SKU_STRAT: ['TAHUN','KOD','SKU','RUJUKAN']
 };
 // PRS2/PRS3 boleh lebih dari seorang: disimpan sebagai ID dipisah koma (kategori juga dipisah koma).
 
@@ -171,7 +172,8 @@ function route_(q) {
     case 'p3pBulk': return admin_(u) || locked_(function () { return p3pBulk_(u, q.rows || []); });
     case 'p3pSet': return admin_(u) || locked_(function () { return p3pSet_(u, q.data || {}); });
     case 'p3pStaf': return admin_(u) || locked_(function () { return p3pStaf_(u, q.data || {}); });
-    case 'sku': return admin_(u) || {ok:true, rows:read_(p3pSh_('SKU')).filter(function (r) { return r.ID; })};
+    case 'sku': return admin_(u) || {ok:true, rows:read_(p3pSh_('SKU')).filter(function (r) { return r.ID; }), strat:read_(p3pSh_('SKU_STRAT')).filter(function (r) { return r.KOD; })};
+    case 'skuImport': return admin_(u) || locked_(function () { return skuImport_(u, q); });
     case 'skuSave': return admin_(u) || locked_(function () { return skuSave_(u, q.data || {}); });
     case 'skuDel': return admin_(u) || locked_(function () { return skuDel_(u, q); });
     case 'skuCopy': return admin_(u) || locked_(function () { return skuCopy_(u, q); });
@@ -647,6 +649,32 @@ function skuCopy_(u, q) {
   if (!out.length) return {ok:false, error:'Tiada SKU tahun ' + a};
   sh.getRange(sh.getLastRow() + 1, 1, out.length, h.length).setValues(out);
   log_(u.id, 'sku salin', a + '>' + b, out.length + ' rekod');
+  return {ok:true, n:out.length};
+}
+function skuImport_(u, q) {
+  // Muat naik Excel SKU (dihantar berperingkat). Bahagian pertama (mula) padam SKU tahun itu dahulu.
+  var y = Number(q.tahun), sh = p3pSh_('SKU'), st = p3pSh_('SKU_STRAT'), h = header_(sh), rows = q.rows || [];
+  if (!(y >= 2020 && y <= 2100)) return {ok:false, error:'Tahun tidak sah'};
+  if (!Array.isArray(rows) || rows.length > 200) return {ok:false, error:'Data tidak sah'};
+  var buang = function (s) { // tulis semula tab tanpa baris tahun ini (lebih laju dari deleteRow satu persatu)
+    var n = s.getLastRow() - 1, w = s.getLastColumn(); if (n < 1) return;
+    var c = header_(s).indexOf('TAHUN'), V = s.getRange(2, 1, n, w).getValues(), K = V.filter(function (r) { return Number(r[c]) !== y; });
+    if (K.length === V.length) return;
+    s.getRange(2, 1, n, w).clearContent(); if (K.length) s.getRange(2, 1, K.length, w).setValues(K);
+  };
+  if (q.mula) {
+    buang(sh); buang(st);
+    var S = (q.strat || []).slice(0, 100).map(function (o) { return [y, str_(o.KOD), txt_(o.SKU), str_(o.RUJUKAN)]; }).filter(function (r) { return r[1]; });
+    if (S.length) st.getRange(st.getLastRow() + 1, 1, S.length, 4).setValues(S);
+  }
+  var base = 'K' + y + Utilities.formatDate(new Date(), TZ, 'MMddHHmm'), n0 = Number(q.n0) || 0, now = new Date();
+  var out = rows.map(function (d, i) {
+    var o = {ID: base + ('000' + (n0 + i + 1)).slice(-4), TAHUN:y, KUMPULAN:str_(d.KUMPULAN).toUpperCase(), BIL:Number(d.BIL) || '', PEGAWAI:txt_(d.PEGAWAI), RUJUKAN:txt_(d.RUJUKAN), KOD:str_(d.KOD), SKU:txt_(d.SKU),
+      SUB_SKU:txt_(d.SUB_SKU), UNIT:str_(d.UNIT), SASARAN:txt_(d.SASARAN), FORMULA:txt_(d.FORMULA), NOTA:txt_(d.NOTA), DIKEMASKINI:now};
+    return h.map(function (k) { return k in o ? o[k] : ''; });
+  }).filter(function (r) { return r[h.indexOf('KUMPULAN')] && r[h.indexOf('SUB_SKU')]; });
+  if (out.length) sh.getRange(sh.getLastRow() + 1, 1, out.length, h.length).setValues(out);
+  if (q.akhir) log_(u.id, 'sku muat naik', String(y), (n0 + out.length) + ' rekod');
   return {ok:true, n:out.length};
 }
 function p3pStafDel_(u, q) {

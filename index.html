@@ -180,8 +180,13 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
   <!-- SKU AGENSI -->
   <div id="v-sku" class="hide"><h2 class="dt">SKU Agensi</h2>
    <div class="card"><div class="bar"><div><label>Tahun</label><select id="skY"></select></div><div style="flex:2;min-width:220px"><label>Kumpulan</label><select id="skK"></select></div><div style="flex:2;min-width:200px"><label>Carian</label><input id="skq" placeholder="Sub SKU, kod, nota..."></div></div>
-    <div class="bar" style="margin-top:10px"><button class="btn" style="margin:0" id="skNew">+ Tambah SKU</button><button class="b2" id="skPrn">Cetak / Simpan PDF</button><button class="b2" id="skXls">Muat turun Excel</button><button class="b2" id="skCopy">Salin ke tahun lain</button></div>
+    <div class="bar" style="margin-top:10px"><button class="btn" style="margin:0" id="skNew">+ Tambah SKU</button><button class="b2" id="skPrn">Cetak / Simpan PDF</button><button class="b2" id="skXls">Muat turun Excel</button><button class="b2" id="skCopy">Salin ke tahun lain</button><button class="b2" id="skUp">Muat naik Excel SKU</button><input type="file" id="skFile" accept=".xlsx,.xls" class="hide"></div>
     <div class="small" id="skInfo" style="margin-top:8px">Klik mana-mana teks untuk salin, kemudian tampal dalam HRMIS (Selenggara SKU Agensi).</div></div>
+   <div class="card hide" id="skU"><h2>Muat naik Excel SKU</h2>
+    <p class="small">Sistem baca tab PENGETUA hingga PELAKSANA (tab MASTER dan CPB/CPS/CPO tidak diguna) dan tab SKU untuk senarai strategi. Data SKU tahun dipilih akan <b>diganti</b> sepenuhnya.</p>
+    <div class="row"><div><label>Simpan sebagai SKU tahun</label><input id="skuY" type="number" min="2020" max="2100"></div><div><label>Fail</label><div id="skuFn" class="small" style="padding-top:9px"></div></div></div>
+    <div id="skuPv" class="small" style="margin-top:8px"></div>
+    <div class="bar" style="margin-top:12px"><button class="btn" style="margin:0" id="skuGo">Simpan &amp; jana SKU</button><button class="b2" id="skuCan">Batal</button></div><div class="msg" id="skuMsg"></div></div>
    <div class="card hide" id="skF"><h2 id="skFH">Tambah SKU</h2>
     <div class="row"><div><label>Kumpulan *</label><input id="skfK" list="skKL"><datalist id="skKL"></datalist></div><div class="row"><div><label>Bil</label><input id="skfB" type="number" min="1"></div><div><label>Unit</label><select id="skfU"><option>Peratus</option><option>Bilangan</option><option>Tempoh (Hari)</option><option>Tempoh (Bulan)</option><option>Purata Skor</option><option>Purata</option><option>Nisbah</option><option>Luas</option></select></div></div></div>
     <div class="row"><div><label>Kod SKU</label><select id="skfKod"></select></div><div><label>Sasaran</label><input id="skfS"></div></div>
@@ -190,7 +195,7 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
     <div class="row"><div><label>Pencapaian Sebenar (HRMIS) / Formula X, Y</label><textarea id="skfF" rows="4"></textarea></div><div><label>Nota</label><textarea id="skfN" rows="4"></textarea></div></div>
     <div class="row"><div><label>Pegawai / staf berkaitan</label><input id="skfP"></div><div><label>Sumber rujukan</label><input id="skfR"></div></div>
     <div class="bar" style="margin-top:12px"><button class="btn" style="margin:0" id="skfSave">Simpan</button><button class="b2" id="skfCan">Batal</button><button class="b2 red hide" id="skfDel">Padam</button></div><div class="msg" id="skfMsg"></div></div>
-   <div class="card"><div class="wrap"><table class="skt"><thead><tr><th>Bil</th><th>Kod / SKU</th><th>Sub SKU</th><th>Unit</th><th>Sasaran</th><th>Pencapaian Sebenar (HRMIS)</th><th>Nota</th><th></th></tr></thead><tbody id="skB"></tbody></table></div></div></div>
+   <div class="card"><div class="wrap"><table class="skt"><thead id="skH"></thead><tbody id="skB"></tbody></table></div></div></div>
   <!-- KATA LALUAN -->
   <div id="v-kl" class="hide"><h2 class="dt">Kata Laluan Peranti &amp; Sistem</h2>
    <div class="card" id="klLock"><h2 id="klLockT">Buka peti kata laluan</h2>
@@ -257,6 +262,6 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
 
 <div id="pv" class="hide"><div class="tb"><button class="hbtn" id="pvP">Cetak / Simpan PDF</button><button class="b2" id="pvX">Tutup</button></div><div id="pvB"></div></div>
 <div class="toast hide" id="toast"></div>
-<script src="app.js?v=20261214o"></script>
+<script src="app.js?v=20261214p"></script>
 </body>
 </html>
