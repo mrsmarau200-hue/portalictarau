@@ -167,6 +167,7 @@ function route_(q) {
     case 'p3p': return admin_(u) || p3p_(u);
     case 'p3pSave': return admin_(u) || locked_(function () { return p3pSave_(u, q.data || {}); });
     case 'p3pDel': return admin_(u) || locked_(function () { return p3pDel_(u, q); });
+    case 'p3pBulk': return admin_(u) || locked_(function () { return p3pBulk_(u, q.rows || []); });
     case 'p3pSet': return admin_(u) || locked_(function () { return p3pSet_(u, q.data || {}); });
     case 'p3pStaf': return admin_(u) || locked_(function () { return p3pStaf_(u, q.data || {}); });
     case 'logout': CacheService.getScriptCache().remove('t_' + q.token); return {ok:true};
@@ -584,6 +585,24 @@ function p3pSave_(u, d) {
   else { o.ID = 'N' + Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10); appendObj_(sh, o); }
   log_(u.id, 'p3p simpan', o.ID, y + ' ' + d.PYD);
   return {ok:true, id:o.ID, row:objOut_(header_(sh), header_(sh).map(function (k) { return k in o ? o[k] : ''; }))};
+}
+function p3pBulk_(u, list) {
+  // Simpan banyak rekod sekali (jana dari tahun sebelum). Rekod yang sudah wujud untuk PYD/tahun yang sama dilangkau.
+  var sh = p3pSh_('PENILAIAN'), ids = {}, have = {}, out = [], n = 0, base = Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss');
+  read_(p3pSh_('STAF')).forEach(function (r) { ids[r.ID] = 1; });
+  read_(sh).forEach(function (r) { have[r.TAHUN + '|' + r.PYD] = 1; });
+  if (!Array.isArray(list) || list.length > 300) return {ok:false, error:'Senarai tidak sah'};
+  var rows = [], h = header_(sh);
+  list.forEach(function (d) {
+    var y = Number(d.TAHUN), p2 = p3pList_(d.PRS2).filter(String), p3 = p3pList_(d.PRS3).filter(String), all = [d.PPP].concat(p2, p3);
+    if (!(y >= 2020 && y <= 2100) || !ids[d.PYD] || !ids[d.PPP] || !p2.length || have[y + '|' + d.PYD]) return;
+    if (all.some(function (x) { return !ids[x]; }) || all.indexOf(d.PYD) >= 0 || all.length !== new Set(all).size) return;
+    var o = {ID:'N' + base + ('00' + (++n)).slice(-3), TAHUN:y, PYD:d.PYD, PPP:d.PPP, PPP_KAT:P3P_KAT[d.PPP_KAT] ? d.PPP_KAT : '', PRS2:p2.join(','), PRS2_KAT:str_(d.PRS2_KAT), PRS3:p3.join(','), PRS3_KAT:str_(d.PRS3_KAT), TARIKH:new Date(), OLEH:u.nama || u.id};
+    have[y + '|' + d.PYD] = 1; rows.push(h.map(function (k) { return k in o ? o[k] : ''; })); out.push(objOut_(h, rows[rows.length - 1]));
+  });
+  if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, h.length).setValues(rows);
+  log_(u.id, 'p3p jana', String(list.length && list[0].TAHUN), rows.length + ' rekod');
+  return {ok:true, rows:out};
 }
 function p3pDel_(u, q) {
   var sh = p3pSh_('PENILAIAN'), r = findRow_(sh, 'ID', q.id);

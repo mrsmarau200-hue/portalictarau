@@ -736,6 +736,28 @@ function p3Staf() {
 function p3sReset() { P3.sEdit = null; $("p3SH").textContent = "Tambah staf / guru"; ["p3sNama", "p3sKp", "p3sGred", "p3sJw", "p3sJb"].forEach(function (x) { $(x).value = ""; }); $("p3sKat").value = "Guru"; $("p3sPer").value = ""; $("p3sSt").value = "Aktif"; $("p3sCan").classList.add("hide"); $("p3sMsg").textContent = ""; }
 function p3sData(s) { return {ID: s.ID, NAMA: s.NAMA, NO_KP: s.NO_KP, GRED: s.GRED, KATEGORI: s.KATEGORI, PERANAN: s.PERANAN, JAWATAN: s.JAWATAN, JABATAN: s.JABATAN, STATUS: s.STATUS}; }
 $("p3Y").onchange = function () { p3Reset(); $("p3Msg").textContent = ""; $("p3Bl").classList.add("hide"); rP3p(); };
+$("p3Gen").onclick = async function () {
+  var y = p3Y(), py = y - 1, b = p3Bil(y), act = {}, cur = {}, load = {};
+  P3.staf.forEach(function (s) { act[s.ID] = s.STATUS !== "Tidak Aktif" || /^X/.test(s.ID); });
+  P3.nilai.forEach(function (n) { if (+n.TAHUN === y) { cur[n.PYD] = 1; p3All(n).forEach(function (i) { load[i] = (load[i] || 0) + 1; }); } });
+  var prev = P3.nilai.filter(function (n) { return +n.TAHUN === py && !cur[n.PYD] && act[n.PYD] && (P3.staf.find(function (s) { return s.ID === n.PYD; }) || {}).STATUS !== "Tidak Aktif"; });
+  if (!prev.length) { toast(P3.nilai.some(function (n) { return +n.TAHUN === py; }) ? "Semua PYD " + py + " sudah ada rekod " + y + "." : "Tiada rekod tahun " + py + " untuk dijadikan asas."); return; }
+  if (!confirm("Jana " + prev.length + " rekod tahun " + y + " daripada susunan " + py + "?\n\nPPP dikekalkan. " + b.prs2 + " PRS2 dan " + b.prs3 + " PRS3 dipilih daripada penilai " + py + " orang itu, diagihkan supaya beban seimbang. Rekod sedia ada " + y + " tidak diubah.")) return;
+  prev.forEach(function (n) { [n.PPP].forEach(function (i) { load[i] = (load[i] || 0) + 1; }); });
+  var pick = function (ids, k, ex) { var c = ids.filter(function (i) { return act[i] && ex.indexOf(i) < 0; }), o = [];
+    while (o.length < k && c.length) { c.sort(function (a, z) { return (load[a] || 0) - (load[z] || 0); }); var i = c.shift(); o.push(i); load[i] = (load[i] || 0) + 1; } return o; };
+  var kat = function (i) { var s = p3S(i) || {}; return s.PERANAN || s.KATEGORI || ""; };
+  var rows = prev.map(function (n) {
+    var a = pick(p3Ids(n, "PRS2"), b.prs2, [n.PYD, n.PPP]), c = pick(p3Ids(n, "PRS3"), b.prs3, [n.PYD, n.PPP].concat(a));
+    return {TAHUN: y, PYD: n.PYD, PPP: n.PPP, PPP_KAT: n.PPP_KAT || kat(n.PPP), PRS2: a.join(","), PRS2_KAT: a.map(kat).join(","), PRS3: c.join(","), PRS3_KAT: c.map(kat).join(",")};
+  }).filter(function (r) { return r.PRS2; });
+  $("p3Gen").disabled = true;
+  var made = 0;
+  try { for (var i = 0; i < rows.length; i += 12) { $("p3Info").textContent = "Menjana " + Math.min(i + 12, rows.length) + " / " + rows.length + "..."; var j = await call("p3pBulk", {rows: rows.slice(i, i + 12)}); P3.nilai = P3.nilai.concat(j.rows || []); made += (j.rows || []).length; }
+    toast(made + " rekod " + y + " dijana. Semak dan Edit mana yang perlu."); } catch (x) { toast(x.message + " (" + made + " rekod sempat disimpan)"); }
+  $("p3Info").textContent = "Data P3P disimpan dalam Google Sheet berasingan."; rP3p();
+  $("p3Gen").disabled = false;
+};
 $("p3Re").onclick = function () { P3.ok = false; P3.err = 0; p3Load(); };
 $("p3SetB").onclick = async function () {
   var y = p3Y(), d = {TAHUN: y, BIL_PRS2: +$("p3B2").value, BIL_PRS3: +$("p3B3").value};
