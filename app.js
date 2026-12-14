@@ -775,7 +775,7 @@ function p3Stat() {
 }
 function p3AnList() {
   var f = $("p3AnF").value, o = $("p3AnO").value;
-  return p3AnRows().filter(function (r) { return !f || r.jb === f; }).sort(function (a, b) { return o === "n" ? p3Nm(a.id).localeCompare(p3Nm(b.id)) : o === "p" ? (b.p - a.p || b.t - a.t) : (b.t - a.t || b.p - a.p) || p3Nm(a.id).localeCompare(p3Nm(b.id)); });
+  return p3AnRows().filter(function (r) { return !f || r.jb === f; }).sort(function (a, b) { return o === "g" ? (p3JabN(a.jb) - p3JabN(b.jb) || a.jb.localeCompare(b.jb) || p3Pk(a.id) - p3Pk(b.id) || p3Gn(p3S(b.id)) - p3Gn(p3S(a.id)) || p3Nm(a.id).localeCompare(p3Nm(b.id))) : o === "n" ? p3Nm(a.id).localeCompare(p3Nm(b.id)) : o === "p" ? (b.p - a.p || b.t - a.t) : (b.t - a.t || b.p - a.p) || p3Nm(a.id).localeCompare(p3Nm(b.id)); });
 }
 $("p3AnF").onchange = p3Stat; $("p3AnO").onchange = p3Stat;
 function p3AnRep(all) {
