@@ -1189,7 +1189,7 @@ function rSku() {
 function skPegK(r) { // lajur Pegawai: tunjuk kumpulan tab semasa sahaja (cth tab GURU: "TPKA, KJ, GC, Guru" jadi "Guru"; tab TPPB: "TPPB, Semua Guru Penasihat" jadi "TPPB")
   var v = String(r.PEGAWAI || ""), me = String(r.KUMPULAN || "").replace(/^PELAKSANA - /, "").toUpperCase();
   var T = v.split(/\s*[,\n]\s*/).filter(Boolean), K = T.filter(function (t) { return t.toUpperCase().indexOf(me) >= 0; });
-  if (!K.length) return v.replace(/\s*\n\s*/g, " ");
+  if (!K.length || me === "SEMUA") return v.replace(/\s*\n\s*/g, " ");
   var ex = null; SK.rows.some(function (x) { return String(x.PEGAWAI || "").split(/\s*[,\n]\s*/).some(function (t) { if (t.toUpperCase() === me) { ex = t; return true; } }); });
   return ex || me; } // papar nama kumpulan tab sahaja (cth "Guru Akademik/ Penasihat" jadi "Guru")
 function skNorm(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9%]+/g, " ").trim(); }
