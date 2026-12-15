@@ -833,7 +833,9 @@ function p3Pool(pyd, role) {
   var P = p3S(pyd) || {}, A = p3Aktif().filter(function (s) { return s.ID !== pyd; });
   if (p3PT(P)) return role === "PRS2" ? A.filter(p3PT) : A.filter(function (s) { return s.PERANAN === "Ketua Jabatan"; });
   var le = function (s) { return p3Gn(s) <= p3Gn(P); };
-  if (P.KATEGORI === "Staf") return A.filter(function (s) { return s.KATEGORI === "Staf" && !p3PT(s) && (role === "PRS2" || le(s)); });
+  if (P.KATEGORI === "Staf") { var st = A.filter(function (s) { return s.KATEGORI === "Staf" && !p3PT(s) && (role === "PRS2" || le(s)); });
+    if (role === "PRS3" && p3Gn(P) >= 5) { var g2 = st.filter(function (s) { return p3Gn(s) === 2; }); if (g2.length) return g2; } // staf gred 5/6: PRS3 dari gred 2 (pengguna)
+    return st; }
   var guru = A.filter(function (s) { return s.KATEGORI === "Guru" && !p3PT(s); });
   if (role === "PRS2") { var sj = guru.filter(function (s) { return s.JABATAN === P.JABATAN; }), g = p3Gn(P), md = Math.min.apply(null, sj.map(function (s) { return Math.abs(p3Gn(s) - g); }));
     return sj.filter(function (s) { return Math.abs(p3Gn(s) - g) === md; }).concat(sj.filter(function (s) { return Math.abs(p3Gn(s) - g) !== md; })); }
