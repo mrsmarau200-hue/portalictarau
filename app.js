@@ -1197,7 +1197,7 @@ function skTbl() {
   skStrat(y).forEach(function (s, i) { ST[s.KOD] = {n: skSn(s.KOD, i), t: s.SKU, r: s.RUJUKAN}; });
   $("skB").innerHTML = R.map(function (r, i) { var nk = i === 0 || R[i - 1].KUMPULAN !== r.KUMPULAN, hd = multi && nk ? '<tr><td colspan="9" style="background:var(--grnbg);color:var(--grn);font-weight:700">' + esc(r.KUMPULAN === "PELAKSANA - SEMUA" ? "SKU UMUM SEMUA PELAKSANA" : r.KUMPULAN) + "</td></tr>" : "";
     if (nk) n = 0;
-    if (nk || R[i - 1].KOD !== r.KOD) { var st = ST[r.KOD] || {n: skKn2(r.KOD), t: r.SKU}; hd += '<tr><td colspan="9" style="background:var(--bg);font-weight:700;border-left:4px solid var(--ac)">STRATEGI ' + esc(st.n === 999 ? "-" : st.n) + " · " + esc(r.KOD || "") + '<div class="small" style="font-weight:500">' + esc(st.t || r.SKU || "") + (st.r ? " (" + esc(st.r) + ")" : "") + "</div></td></tr>"; }
+    if (nk || R[i - 1].KOD !== r.KOD) { var st = ST[r.KOD] || {n: skKn2(r.KOD), t: r.SKU}; hd += '<tr><td colspan="9" style="background:var(--bg);font-weight:700;border-left:4px solid var(--ac)">STRATEGI ' + esc(st.n === 999 ? "-" : st.n + " (S" + st.n + ")") + " · " + esc(r.KOD || "") + '<div class="small" style="font-weight:500">' + esc(st.t || r.SKU || "") + (st.r ? " (" + esc(st.r) + ")" : "") + "</div></td></tr>"; }
     n++; return hd + "<tr><td>" + n + "</td><td>" + skCell(r.KOD, 1) + "</td><td>" + skCell(r.SUB_SKU) + "</td><td>" + skCell(r.PEGAWAI) + "</td><td>" + skCell(r.UNIT) + "</td><td>" + skCell(r.SASARAN, 1) + "</td><td>" + skCell(r.FORMULA) + "</td><td>" + skCell(r.NOTA) + '</td><td><button class="b2 sm" data-ke="' + esc(r.ID) + '">Edit</button></td></tr>'; }).join("") || '<tr><td colspan="9" class="small">Tiada SKU.</td></tr>';
   $("skInfo").textContent = R.length + " SKU" + (multi && k !== "*" ? " (termasuk " + skList(y, "PELAKSANA - SEMUA").length + " SKU umum semua pelaksana)" : "") + ". Klik mana-mana teks untuk salin, kemudian tampal dalam HRMIS (Selenggara SKU Agensi).";
 }
@@ -1302,7 +1302,9 @@ function skStratItems(y, kod, q, memo) {
 }
 function skSubKey(t) { return ("SUB:" + String(t || "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim()).slice(0, 300); }
 function skPrevY(y) { return skYears().filter(function (v) { return +v < +y; }).pop() || ""; }
-function skSn(kod, i) { var m = /(\d+)\s*$/.exec(kod || ""); return m ? +m[1] : i + 1; }
+function skSn(kod, i) { // nombor strategi HRMIS ikut RUJUKAN "Teras x/Strategik N" (cth SKU05 = Strategik 14); jika tiada, ikut kod
+  var st = (SK.strat || []).find(function (s) { return s.KOD === kod && /strategik\s*\d+/i.test(s.RUJUKAN || ""); }); if (st) return +/strategik\s*(\d+)/i.exec(st.RUJUKAN)[1];
+  var m = /(\d+)\s*$/.exec(kod || ""); return m ? +m[1] : i + 1; }
 function skStratTbl(y, q) {
   $("skH").innerHTML = '<tr><th style="width:44px">Bil.</th><th>Senarai SKU / Sub SKU</th><th style="width:90px">Unit / Sasaran</th><th style="width:40%">Pegawai bertanggungjawab</th></tr>';
   var S = skStrat(y), h = "", tot = 0, memo = {}, kos = 0, bar = 0, ob = $("skBaru").checked, py = skPrevY(y);
@@ -1445,7 +1447,7 @@ function skReport() {
   var row = function (r, i) { return [i, r.KOD, r.SKU, r.SUB_SKU, r.PEGAWAI, r.UNIT, r.SASARAN, r.FORMULA, r.NOTA]; };
   var ST = {}; skStrat(y).forEach(function (s, i) { ST[s.KOD] = skSn(s.KOD, i); });
   G.forEach(function (g) { var L = R.filter(function (r) { return r.KUMPULAN === g; }), D = [];
-    L.forEach(function (r, i) { if (i === 0 || L[i - 1].KOD !== r.KOD) D.push([{h: "<b>STRATEGI " + esc(ST[r.KOD] || skKn2(r.KOD)) + " · " + esc(r.KOD || "") + " - " + esc(r.SKU || "") + "</b>", cs: H.length}]); D.push(row(r, i + 1).map(function (c, j) { return j >= 3 ? {h: '<div style="white-space:pre-wrap">' + esc(c == null ? "" : c) + "</div>"} : c; })); });
+    L.forEach(function (r, i) { if (i === 0 || L[i - 1].KOD !== r.KOD) var sn = ST[r.KOD] || skSn(r.KOD, 0); D.push([{h: "<b>STRATEGI " + esc(sn + " (S" + sn + ")") + " · " + esc(r.KOD || "") + " - " + esc(r.SKU || "") + "</b>", cs: H.length}]); D.push(row(r, i + 1).map(function (c, j) { return j >= 3 ? {h: '<div style="white-space:pre-wrap">' + esc(c == null ? "" : c) + "</div>"} : c; })); });
     out += "<h3>" + esc(g === "PELAKSANA - SEMUA" ? "SKU UMUM SEMUA PELAKSANA" : g) + "</h3>" + tbl(H, D); });
   var t = "SKU AGENSI " + (k === "*" ? "SEMUA KUMPULAN" : k) + " TAHUN " + y;
   return {title: t, sub: R.length + " SKU", body: out, html: out, xh: ["Kumpulan"].concat(H), xr: R.map(function (r) { n = R.filter(function (x, j) { return x.KUMPULAN === r.KUMPULAN && j <= R.indexOf(r); }).length; return [r.KUMPULAN].concat(row(r, n)); })};
