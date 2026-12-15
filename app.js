@@ -824,7 +824,7 @@ $("p3Y").onchange = function () { try { localStorage.setItem("p3Y", $("p3Y").val
 
 /* Peraturan pemilihan penilai (MRSM Arau):
    PRS2 = jabatan sama dengan PYD, gred setara (paling hampir).
-   PRS3 = pegawai bawah seliaan: mana-mana jabatan (rawak), utamakan gred LEBIH RENDAH dari PYD (gred sama hanya jika tiada yang lebih rendah, cth N1/H1), bukan KJ / pengurusan
+   PRS3 = pegawai bawah seliaan: jabatan sama, utamakan gred LEBIH RENDAH dari PYD (gred sama hanya jika tiada yang lebih rendah, cth N1/H1), bukan KJ / pengurusan
           (kecuali PYD sendiri KJ / pengurusan); PYD gred DG9 dipilih daripada pelaksana (staf pentadbiran) gred 2 hingga 6.
    Staf sokongan dinilai sesama staf; Pengurusan Tertinggi sesama pengurusan / ketua jabatan. */
 function p3Gn(s) { var m = /(\d+)/.exec((s && s.GRED) || ""); return m ? +m[1] : 0; }
@@ -834,12 +834,14 @@ function p3Pool(pyd, role) {
   if (p3PT(P)) return role === "PRS2" ? A.filter(p3PT) : A.filter(function (s) { return s.PERANAN === "Ketua Jabatan"; });
   var le = function (s) { return p3Gn(s) <= p3Gn(P); };
   if (P.KATEGORI === "Staf") { var st = A.filter(function (s) { return s.KATEGORI === "Staf" && !p3PT(s) && (role === "PRS2" || le(s)); });
+    if (role === "PRS2") { var jw = function (s) { return String(s.JAWATAN || "").toUpperCase().replace(/\(.*?\)/g, "").replace(/\s+/g, " ").trim(); }, sj2 = st.filter(function (s) { return jw(s) === jw(P); }); if (sj2.length) return sj2; } // PRS2 staf: jawatan sama (cth pemandu dinilai pemandu)
     if (role === "PRS3" && p3Gn(P) >= 5) { var g2 = st.filter(function (s) { return p3Gn(s) === 2; }); if (g2.length) return g2; } // staf gred 5/6: PRS3 dari gred 2 (pengguna)
     return st; }
   var guru = A.filter(function (s) { return s.KATEGORI === "Guru" && !p3PT(s); });
   if (role === "PRS2") { var sj = guru.filter(function (s) { return s.JABATAN === P.JABATAN; }), g = p3Gn(P), md = Math.min.apply(null, sj.map(function (s) { return Math.abs(p3Gn(s) - g); }));
     return sj.filter(function (s) { return Math.abs(p3Gn(s) - g) === md; }).concat(sj.filter(function (s) { return Math.abs(p3Gn(s) - g) !== md; })); }
-  if (p3Gn(P) === 9) return guru.filter(function (s) { return p3Gn(s) <= 9 && s.PERANAN !== "Ketua Jabatan"; }).concat(A.filter(function (s) { return s.KATEGORI === "Staf" && !p3PT(s) && p3Gn(s) >= 2 && p3Gn(s) <= 6; }));
+  // PRS3 guru (pengguna 15 Dis): jabatan sama, gred lebih rendah (gred sama jika tiada), bukan KJ
+  var sj3 = guru.filter(function (s) { return s.JABATAN === P.JABATAN && le(s) && s.PERANAN !== "Ketua Jabatan"; }); if (sj3.length) return sj3;
   var kj = P.PERANAN === "Ketua Jabatan";
   return guru.filter(function (s) { return le(s) && (kj || s.PERANAN !== "Ketua Jabatan"); });
 }
