@@ -1192,13 +1192,16 @@ function skPegK(r) { // lajur Pegawai: tunjuk kumpulan tab semasa sahaja (cth ta
   if (!K.length) return v.replace(/\s*\n\s*/g, " ");
   var ex = null; SK.rows.some(function (x) { return String(x.PEGAWAI || "").split(/\s*[,\n]\s*/).some(function (t) { if (t.toUpperCase() === me) { ex = t; return true; } }); });
   return ex || me; } // papar nama kumpulan tab sahaja (cth "Guru Akademik/ Penasihat" jadi "Guru")
+function skNorm(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9%]+/g, " ").trim(); }
+function skMatch(txt, q) { // carian longgar: abaikan ruang berganda, tanda baca dan huruf besar; semua perkataan mesti ada
+  var w = skNorm(q).split(" ").filter(Boolean); if (!w.length) return true; var t = " " + skNorm(txt) + " "; return w.every(function (x) { return t.indexOf(x) >= 0; }); }
 function skCell(v, b) { v = v == null ? "" : String(v); return v ? '<div class="cp' + (b ? " b" : "") + '" data-c="' + esc(v) + '" title="Klik untuk salin">' + esc(v) + "</div>" : '<span class="small">—</span>'; }
 var SKH = ["Bil", "Kod / SKU", "Sub SKU", "Pegawai", "Unit", "Sasaran", "Pencapaian Sebenar (HRMIS)", "Nota", ""];
 function skTbl() {
-  var y = $("skY").value, k = skK(), q = $("skq").value.trim().toLowerCase();
+  var y = $("skY").value, k = skK(), q = $("skq").value;
   if (k === "STRAT") return skStratTbl(y, q);
   $("skH").innerHTML = "<tr>" + SKH.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr>";
-  var R = skList(y, k).filter(function (r) { return !q || [r.KUMPULAN, r.KOD, r.SKU, r.SUB_SKU, r.NOTA, r.FORMULA, r.PEGAWAI].join(" ").toLowerCase().indexOf(q) >= 0; });
+  var R = skList(y, k).filter(function (r) { return !q || skMatch([r.KUMPULAN, r.KOD, r.SKU, r.SUB_SKU, r.NOTA, r.FORMULA, r.PEGAWAI].join(" "), q); });
   var multi = k === "*" || (/^PELAKSANA - /.test(k) && k !== "PELAKSANA - SEMUA"), n = 0, ST = {};
   skStrat(y).forEach(function (s, i) { ST[s.KOD] = {n: skSn(s.KOD, i), t: s.SKU, r: s.RUJUKAN}; });
   $("skB").innerHTML = R.map(function (r, i) { var nk = i === 0 || R[i - 1].KUMPULAN !== r.KUMPULAN, hd = multi && nk ? '<tr><td colspan="9" style="background:var(--grnbg);color:var(--grn);font-weight:700">' + esc(r.KUMPULAN === "PELAKSANA - SEMUA" ? "SKU UMUM SEMUA PELAKSANA" : r.KUMPULAN) + "</td></tr>" : "";
@@ -1304,7 +1307,7 @@ function skStratItems(y, kod, q, memo) {
   out.forEach(function (it) { it.KUMP = it.K.map(skKn).join(", "); it.KEY = skSubKey(it.SUB_SKU); var o = skSaved(y, it.KEY);
     if (o) { it.P = o.ids.filter(function (i) { return skOn(skSt(i)); }); it.OWN = o.src; } it.P.sort(skOrd);
     var py = skPrevY(y); it.BARU = py && !SK.rows.some(function (r) { return String(r.TAHUN) === py && skSubKey(r.SUB_SKU) === it.KEY; }); });
-  return out.filter(function (it) { return !q || [kod, it.SUB_SKU, it.KUMP, it.NOTA, it.FORMULA, it.P.map(skNm).join(" ")].join(" ").toLowerCase().indexOf(q) >= 0; });
+  return out.filter(function (it) { return !q || skMatch([kod, it.SUB_SKU, it.KUMP, it.NOTA, it.FORMULA, it.P.map(skNm).join(" ")].join(" "), q); });
 }
 function skSubKey(t) { return ("SUB:" + String(t || "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim()).slice(0, 300); }
 function skPrevY(y) { return skYears().filter(function (v) { return +v < +y; }).pop() || ""; }
