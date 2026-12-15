@@ -1188,8 +1188,10 @@ function rSku() {
 }
 function skPegK(r) { // lajur Pegawai: tunjuk kumpulan tab semasa sahaja (cth tab GURU: "TPKA, KJ, GC, Guru" jadi "Guru"; tab TPPB: "TPPB, Semua Guru Penasihat" jadi "TPPB")
   var v = String(r.PEGAWAI || ""), me = String(r.KUMPULAN || "").replace(/^PELAKSANA - /, "").toUpperCase();
-  var T = v.split(/\s*[,\n]\s*/).filter(Boolean), K = T.filter(function (t) { t = t.toUpperCase(); return t.indexOf(me) >= 0 || (me === "GURU" && /HAFAZAN/.test(t)); });
-  return K.length ? K.join(", ") : v.replace(/\s*\n\s*/g, " "); }
+  var T = v.split(/\s*[,\n]\s*/).filter(Boolean), K = T.filter(function (t) { return t.toUpperCase().indexOf(me) >= 0; });
+  if (!K.length) return v.replace(/\s*\n\s*/g, " ");
+  var ex = null; SK.rows.some(function (x) { return String(x.PEGAWAI || "").split(/\s*[,\n]\s*/).some(function (t) { if (t.toUpperCase() === me) { ex = t; return true; } }); });
+  return ex || me; } // papar nama kumpulan tab sahaja (cth "Guru Akademik/ Penasihat" jadi "Guru")
 function skCell(v, b) { v = v == null ? "" : String(v); return v ? '<div class="cp' + (b ? " b" : "") + '" data-c="' + esc(v) + '" title="Klik untuk salin">' + esc(v) + "</div>" : '<span class="small">—</span>'; }
 var SKH = ["Bil", "Kod / SKU", "Sub SKU", "Pegawai", "Unit", "Sasaran", "Pencapaian Sebenar (HRMIS)", "Nota", ""];
 function skTbl() {
