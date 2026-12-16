@@ -840,8 +840,8 @@ function p3Pool(pyd, role) {
   var guru = A.filter(function (s) { return s.KATEGORI === "Guru" && !p3PT(s); });
   if (role === "PRS2") { var sj = guru.filter(function (s) { return s.JABATAN === P.JABATAN; }), g = p3Gn(P), md = Math.min.apply(null, sj.map(function (s) { return Math.abs(p3Gn(s) - g); }));
     return sj.filter(function (s) { return Math.abs(p3Gn(s) - g) === md; }).concat(sj.filter(function (s) { return Math.abs(p3Gn(s) - g) !== md; })); }
-  // PRS3 guru DG9 (Lampiran 3C pekeliling): pelaksana gred 7/6/5/3/2
-  if (p3Gn(P) === 9 && P.PERANAN !== "Ketua Jabatan") { var pl = A.filter(function (s) { return s.KATEGORI === "Staf" && !p3PT(s) && p3Gn(s) >= 2 && p3Gn(s) <= 7; });
+  // PRS3 guru DG9 (Lampiran 3C pekeliling): pelaksana gred 7/6/5/3/2, ditambah N1 atas keputusan maktab
+  if (p3Gn(P) === 9 && P.PERANAN !== "Ketua Jabatan") { var pl = A.filter(function (s) { return s.KATEGORI === "Staf" && !p3PT(s) && ((p3Gn(s) >= 2 && p3Gn(s) <= 7) || /^N\s*1\b/i.test(s.GRED || "")); }); // + N1 (keputusan pengguna 16 Dis)
     // utamakan pelaksana yang berurusan dengan PYD (pengguna): guru Sains -> pembantu makmal; guru Kemahiran Hidup -> jurutera/bengkel
     var rel = /SAINS$/.test(String(P.JABATAN || "").toUpperCase()) ? /MAKMAL/ : /KEMAHIRAN HIDUP/.test(String(P.JAWATAN || "").toUpperCase()) ? /JURUTERA|BENGKEL/ : null;
     if (rel) { var pr = pl.filter(function (s) { return rel.test(String(s.JAWATAN || "").toUpperCase()); }); if (pr.length) return pr; }
