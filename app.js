@@ -720,10 +720,11 @@ function p3Pk(id) { var s = p3S(id) || {}, w = String(s.JAWATAN || "").toUpperCa
 function p3JabN(j) { var i = P3JO.indexOf(j); return i < 0 ? 50 : i; }
 function p3Rows() {
   var q = $("p3q").value.trim().toLowerCase();
+  var abc = ($("p3So") || {}).value === "a";
   return p3Rek().map(function (n) { var s = p3S(n.PYD) || {}; return {n: n, nm: s.NAMA || n.PYD}; })
     .filter(function (r) { if (!q) return true; var t = [r.nm, (p3S(r.n.PYD) || {}).NO_KP].concat(p3All(r.n).map(function (id) { return p3Nm(id); })).join(" ").toLowerCase(); return t.indexOf(q) >= 0; })
-    .map(function (r) { r.jb = p3Jab(r.n.PYD); r.kj = p3Pk(r.n.PYD); return r; })
-    .sort(function (a, b) { return p3JabN(a.jb) - p3JabN(b.jb) || a.jb.localeCompare(b.jb) || a.kj - b.kj || p3Gn(p3S(b.n.PYD)) - p3Gn(p3S(a.n.PYD)) || a.nm.localeCompare(b.nm, "ms"); });
+    .map(function (r) { r.jb = p3Jab(r.n.PYD); r.kj = p3Pk(r.n.PYD); if (abc) r.jb = "SEMUA PYD (IKUT ABJAD)"; return r; })
+    .sort(abc ? function (a, b) { return a.nm.localeCompare(b.nm, "ms"); } : function (a, b) { return p3JabN(a.jb) - p3JabN(b.jb) || a.jb.localeCompare(b.jb) || a.kj - b.kj || p3Gn(p3S(b.n.PYD)) - p3Gn(p3S(a.n.PYD)) || a.nm.localeCompare(b.nm, "ms"); });
 }
 function p3Copy(el) {
   var t = el.dataset.c, ok = function () { el.classList.add("ok"); setTimeout(function () { el.classList.remove("ok"); }, 900); toast("Disalin: " + t); };
@@ -949,7 +950,7 @@ $("p3Rnd").onclick = function () {
   if (r.PRS2.length < P3.n2 || r.PRS3.length < P3.n3) { m.textContent = "Tidak cukup calon ikut peraturan (contohnya tiada rakan sejabatan). Sila pilih sendiri ruang yang kosong."; return; }
   m.className = "msg ok"; m.textContent = "Penilai dipilih secara rawak ikut peraturan. Tekan lagi untuk pilihan lain, atau Simpan rekod.";
 };
-$("p3q").oninput = p3Tbl;
+$("p3q").oninput = p3Tbl; $("p3So").onchange = p3Tbl;
 $("p3Save").onclick = async function () {
   var S = p3Slots(), g = function (r, p) { return S.filter(function (x) { return x.r === r; }).map(function (x) { return $(p + x.r + x.i).value; }); };
   var d = {TAHUN: p3Y(), PYD: $("p3PYD").value, PPP: $("p3N_PPP0").value, PPP_KAT: p3KatOf($("p3N_PPP0").value), PRS2: g("PRS2", "p3N_"), PRS3: g("PRS3", "p3N_")}, m = $("p3Msg");
