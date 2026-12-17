@@ -1531,3 +1531,49 @@ $("emCsv").onclick = function () {
 };
 $("emCp").onclick = function () { var R = emRows().filter(function (r) { return r.st === "OK"; }); if (!R.length) return toast("Tiada rekod sah."); navigator.clipboard.writeText(R.map(function (r) { return r.u + "\t" + r.nm; }).join("\n")).then(function () { toast(R.length + " emel disalin."); }); };
 rEm();
+
+/* ---------- Analisis eksport pengguna M365 (pelayar sahaja) ---------- */
+var EMA = {u: []};
+(function () { var y = new Date().getFullYear(), o = ""; for (var i = y - 1; i <= y + 2; i++) o += '<option value="' + i + '"' + (i === y ? " selected" : "") + ">" + i + "</option>"; $("emAY").innerHTML = o; })();
+function emAGrp(u, Y) { // kumpulan ikut ID: RA + yy (tahun masuk) + d (tingkatan masuk)
+  var id = String(u.upn || "").split("@")[0].toUpperCase(), m = /^RA(\d{2})(\d)\d*$/.exec(id);
+  if (!m) return /^RA?\d/.test(id) ? {g: "Semak (ID R lain)", k: 90, m: ""} : {g: "Bukan pelajar (staf / homeroom)", k: 99, m: ""};
+  var yr = 2000 + +m[1], d = +m[2], t = Y - yr + d, ms = "T" + d + " " + yr;
+  if (d < 1 || d > 5 || yr > Y) return {g: "Semak (ID R lain)", k: 90, m: ms};
+  if (t > 5) return {g: "Tamat (alumni)", k: 80, m: ms};
+  if (t < 1) return {g: "Semak (ID R lain)", k: 90, m: ms};
+  return {g: "Tingkatan " + t, k: t, m: ms};
+}
+function emALes(l) { l = String(l || ""); return /A3/.test(l) ? "A3" : /A1/.test(l) ? "A1" : "Lain"; }
+function emARows() {
+  var Y = +$("emAY").value;
+  return EMA.u.map(function (u) { var g = emAGrp(u, Y); return {nm: u.nm, upn: u.upn, lic: u.lic, blk: u.blk, g: g.g, k: g.k, m: g.m}; })
+    .sort(function (a, b) { return a.k - b.k || a.nm.localeCompare(b.nm, "ms"); });
+}
+function rEmA() {
+  var R = emARows(), G = {}, q = $("emAQ").value.trim().toLowerCase();
+  R.forEach(function (r) { var x = G[r.g] = G[r.g] || {k: r.k, n: 0, a3: 0, a1: 0, ln: 0, b: 0}; x.n++; x[{A3: "a3", A1: "a1", Lain: "ln"}[emALes(r.lic)]]++; if (r.blk) x.b++; });
+  var keys = Object.keys(G).sort(function (a, b) { return G[a].k - G[b].k; }), g0 = $("emAG").value;
+  $("emAG").innerHTML = '<option value="">Semua kumpulan</option>' + keys.map(function (k) { return '<option' + (k === g0 ? " selected" : "") + ">" + esc(k) + "</option>"; }).join("");
+  $("emAS").innerHTML = keys.map(function (k) { var x = G[k]; return "<tr><td><b>" + esc(k) + "</b></td><td>" + x.n + "</td><td>" + x.a3 + "</td><td>" + x.a1 + "</td><td>" + x.ln + "</td><td>" + x.b + "</td></tr>"; }).join("") + (R.length ? "<tr><td><b>JUMLAH</b></td><td><b>" + R.length + "</b></td><td colspan=4></td></tr>" : '<tr><td colspan="6" class="small">Belum ada fail.</td></tr>');
+  var g = $("emAG").value, L = R.filter(function (r) { return (!g || r.g === g) && (!q || (r.nm + " " + r.upn).toLowerCase().indexOf(q) >= 0); });
+  $("emAB").innerHTML = L.slice(0, 1500).map(function (r, i) { return "<tr><td>" + (i + 1) + "</td><td>" + esc(r.nm) + "</td><td>" + esc(r.upn) + "</td><td>" + esc(r.g) + "</td><td>" + esc(r.m) + "</td><td class=small>" + esc(r.lic) + (r.blk ? ' <b style="color:var(--red)">DISEKAT</b>' : "") + "</td></tr>"; }).join("");
+}
+$("emAUp").onclick = function () { $("emAFile").value = ""; $("emAFile").click(); };
+$("emAFile").onchange = async function () {
+  var f = this.files[0]; if (!f) return; $("emAFn").textContent = "Membaca " + f.name + "...";
+  try { await loadXLSX(); var wb = XLSX.read(await f.arrayBuffer(), {type: "array", raw: true}), J = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval: "", raw: false});
+    var key = function (o, re) { var k = Object.keys(o).find(function (x) { return re.test(x.replace(/^\ufeff/, "")); }); return k ? o[k] : ""; };
+    EMA.u = J.map(function (o) { return {nm: String(key(o, /^Display name$/i)).trim(), upn: String(key(o, /^User principal name$/i)).trim(), lic: String(key(o, /^Licenses$/i)).trim(), blk: /true/i.test(key(o, /^Block credential$/i))}; }).filter(function (u) { return u.upn; });
+    $("emAFn").textContent = f.name + ": " + EMA.u.length + " akaun dibaca."; if (!EMA.u.length) toast("Lajur 'User principal name' tidak dijumpai. Guna fail Export users dari admin center."); rEmA(); }
+  catch (e) { EMA.u = []; $("emAFn").textContent = "Gagal baca fail: " + (e && e.message || "pustaka Excel tak dapat dimuat, semak internet"); }
+};
+$("emAY").onchange = rEmA; $("emAG").onchange = rEmA; $("emAQ").oninput = rEmA;
+$("emAXls").onclick = function () {
+  var R = emARows(); if (!R.length) return toast("Muat naik fail eksport dulu.");
+  var Y = $("emAY").value, keys = R.map(function (r) { return r.g; }).filter(function (g, i, a) { return a.indexOf(g) === i; }), H = ["BIL", "NAMA", "EMEL", "MASUK", "LESEN", "DISEKAT"];
+  var sh = function (k) { var L = R.filter(function (r) { return r.g === k; }); return {sheet: k.replace(/[\\\/?*\[\]:]/g, "").slice(0, 31), title: k.toUpperCase() + " (SESI " + Y + ")", sub: L.length + " akaun", xh: H, xr: L.map(function (r, i) { return [i + 1, r.nm, r.upn, r.m, r.lic, r.blk ? "YA" : ""]; }), filter: true}; };
+  var sum = {sheet: "Ringkasan", title: "AKAUN MICROSOFT 365 MRSM ARAU MENGIKUT TINGKATAN (SESI " + Y + ")", sub: R.length + " akaun", xh: ["KUMPULAN", "BIL"], xr: keys.map(function (k) { return [k, R.filter(function (r) { return r.g === k; }).length]; })};
+  sum.extra = keys.map(sh); doXls(sum);
+};
+rEmA();
