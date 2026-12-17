@@ -1488,7 +1488,7 @@ function emIdOk(v) { return /^[A-Z]{1,4}\d{4,8}$/.test(v); }
 function emNm(v) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim().toUpperCase(); }
 function emSplit(n) { // nama melayu: sebelum BIN/BINTI = first name, selepas = last name
   var m = /^(.*?)\s+(BIN|BINTI|BT\.?|B\.|A\/L|A\/P|ANAK)\s+(.*)$/.exec(n);
-  if (m) return [m[1], m[3]];
+  if (m) return [m[1], m[2] + " " + m[3]]; // ikut M365 sedia ada: Last name = "BIN JOHANIS"
   var w = n.split(" "); return w.length > 1 ? [w.slice(0, -1).join(" "), w[w.length - 1]] : [n, ""];
 }
 function emRowsFromAoa(A) { // cari lajur ID dan Nama secara automatik
@@ -1559,7 +1559,7 @@ function emAGrp(u, Y) { // kumpulan ikut ID: RA + yy (tahun masuk) + d (tingkata
 function emALes(l) { l = String(l || ""); return /A3/.test(l) ? "A3" : /A1/.test(l) ? "A1" : "Lain"; }
 function emARows() {
   var Y = +$("emAY").value;
-  return EMA.u.map(function (u) { var g = emAGrp(u, Y); return {nm: u.nm, upn: u.upn, lic: u.lic, blk: u.blk, g: g.g, k: g.k, m: g.m}; })
+  return EMA.u.map(function (u) { var g = emAGrp(u, Y); return Object.assign({}, u, {g: g.g, k: g.k, m: g.m}); })
     .sort(function (a, b) { return a.k - b.k || a.nm.localeCompare(b.nm, "ms"); });
 }
 function rEmA() {
@@ -1577,18 +1577,19 @@ $("emAFile").onchange = async function () {
   var U;
   try { await loadXLSX(); var wb = XLSX.read(await f.arrayBuffer(), {type: "array", raw: true}), J = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval: "", raw: false});
     var key = function (o, re) { var k = Object.keys(o).find(function (x) { return re.test(x.replace(/^\ufeff/, "")); }); return k ? o[k] : ""; };
-    U = J.map(function (o) { return {nm: String(key(o, /^Display name$/i)).trim(), upn: String(key(o, /^User principal name$/i)).trim(), lic: String(key(o, /^Licenses$/i)).trim(), blk: /true/i.test(key(o, /^Block credential$/i))}; }).filter(function (u) { return u.upn; }); }
+    U = J.map(function (o) { var g = function (re) { return String(key(o, re)).trim(); }; return {nm: g(/^Display name$/i), upn: g(/^User principal name$/i), lic: g(/^Licenses$/i), blk: /true/i.test(key(o, /^Block credential$/i)),
+      oid: g(/^Object Id$/i), fn: g(/^First name$/i), ln: g(/^Last name$/i), tel: g(/^Phone number$/i) || g(/^Mobile Phone$/i), alt: g(/^Alternate email address$/i), dp: g(/^Department$/i), jw: g(/^Title$/i), cr: g(/^When created$/i)}; }).filter(function (u) { return u.upn; }); }
   catch (e) { $("emAFn").textContent = "Gagal baca fail: " + (e && e.message || "pustaka Excel tak dapat dimuat, semak internet"); return; }
   if (!U.length) { $("emAFn").textContent = ""; return toast("Lajur 'User principal name' tidak dijumpai. Guna fail Export users dari admin center."); }
   if (!confirm("Ganti data dalam DB Emel (" + (EMA.u.length || 0) + " akaun) dengan " + U.length + " akaun dari fail " + f.name + "?")) { $("emAFn").textContent = ""; return; }
-  var C = [], cur = [], len = 0; U.forEach(function (u) { var r = [u.upn, u.nm, u.lic, u.blk ? 1 : 0], l = encodeURIComponent(JSON.stringify(r)).length; if (cur.length && len + l > 6000) { C.push(cur); cur = []; len = 0; } cur.push(r); len += l; }); if (cur.length) C.push(cur);
+  var C = [], cur = [], len = 0; U.forEach(function (u) { var r = [u.upn, u.nm, u.lic, u.blk ? 1 : 0, u.oid, u.fn, u.ln, u.tel, u.alt, u.dp, u.jw, u.cr], l = encodeURIComponent(JSON.stringify(r)).length; if (cur.length && len + l > 6000) { C.push(cur); cur = []; len = 0; } cur.push(r); len += l; }); if (cur.length) C.push(cur);
   try { for (var i = 0; i < C.length; i++) { $("emAFn").textContent = "Menyimpan ke DB Emel " + (i + 1) + "/" + C.length + "... jangan tutup halaman"; await call("emelImport", {mula: i === 0, akhir: i === C.length - 1, fail: f.name, rows: C[i]}); }
     EMA.ok = false; await emALoad(); toast(U.length + " akaun disimpan dalam DB Emel."); }
   catch (e) { $("emAFn").textContent = "Gagal simpan: " + e.message + ". Data dalam DB mungkin separuh, sila muat naik semula."; }
 };
 async function emALoad() {
   if (EMA.busy) return; EMA.busy = true; $("emAFn").textContent = "Memuatkan data dari DB Emel...";
-  try { var j = await call("emel"); EMA.u = (j.akaun || []).map(function (r) { return {upn: r[0], nm: r[1], lic: r[2], blk: r[3] === "YA"}; }); EMA.meta = j.meta || {}; EMA.ok = true; EMA.err = "";
+  try { var j = await call("emel"); EMA.u = (j.akaun || []).map(function (r) { return {upn: r[0], nm: r[1], lic: r[2], blk: r[3] === "YA", oid: r[4] || "", fn: r[5] || "", ln: r[6] || "", tel: r[7] || "", alt: r[8] || "", dp: r[9] || "", jw: r[10] || "", cr: r[11] || ""}; }); EMA.meta = j.meta || {}; EMA.ok = true; EMA.err = "";
     $("emAFn").textContent = EMA.u.length + " akaun dalam DB Emel" + (EMA.meta.tarikh ? ", dikemas kini " + EMA.meta.tarikh : "") + (EMA.meta.fail ? " (" + EMA.meta.fail + ")" : "") + ".";
     emASave(); }
   catch (e) { EMA.err = e.message === "bad" ? "Apps Script belum dikemas kini. Tampal Code.gs baharu dan Deploy > New version." : "Gagal muat DB Emel: " + e.message; $("emAFn").textContent = EMA.err; }
@@ -1667,8 +1668,10 @@ $("emAB").onclick = function (e) {
   $("dEmDh").textContent = r.nm || id;
   $("dEmDb").innerHTML = '<table style="margin-top:10px">' + row("Nama", esc(r.nm)) + row("Emel", '<a href="mailto:' + esc(r.upn) + '">' + esc(r.upn) + "</a>") + row("ID daftar", esc(m ? id : "-")) +
     (m ? row("Tahun masuk", "20" + m[1]) + row("Masuk tingkatan", "Tingkatan " + m[2]) + row("No. giliran", m[3]) : "") +
-    row("Kumpulan (sesi " + esc(Y) + ")", "<b>" + esc(r.g) + "</b>") + row("Lesen", esc(r.lic || "-")) + row("Sign-in", r.blk ? '<b style="color:var(--red)">Disekat</b>' : "Aktif") + "</table>" +
-    '<div class="bar" style="margin-top:12px"><button class="btn" style="margin:0" id="dEmCp">Salin emel</button></div>';
+    row("Kumpulan (sesi " + esc(Y) + ")", "<b>" + esc(r.g) + "</b>") + row("First name", esc(r.fn || "-")) + row("Last name", esc(r.ln || "-")) + row("Telefon", esc(r.tel || "-")) + row("Emel alternatif", esc(r.alt || "-")) +
+    row("Department", esc(r.dp || "-")) + row("Job title", esc(r.jw || "-")) + row("Dicipta", esc(r.cr || "-")) + row("Lesen", esc(r.lic || "-")) + row("Sign-in", r.blk ? '<b style="color:var(--red)">Disekat</b>' : "Aktif") + "</table>" +
+    '<div class="bar" style="margin-top:12px"><button class="btn" style="margin:0" id="dEmCp">Salin emel</button>' + (r.oid ? '<a class="b2" style="text-decoration:none" target="_blank" rel="noopener" href="https://entra.microsoft.com/#view/Microsoft_AAD_UsersAndTenants/UserProfileMenuBlade/~/overview/userId/' + encodeURIComponent(r.oid) + '">Buka dalam Entra (reset / sekat / padam)</a>' : "") + "</div>" +
+    '<p class="small">Kumpulan kelas (Groups) tiada dalam fail eksport, jadi tak dipaparkan di sini.</p>';
   $("dEmCp").onclick = function () { navigator.clipboard.writeText(r.upn).then(function () { toast("Emel disalin."); }); };
   $("dEmD").classList.remove("hide");
 };
