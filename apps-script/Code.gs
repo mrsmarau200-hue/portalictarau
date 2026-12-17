@@ -14,6 +14,7 @@ var STAF_TAB = 'STAF';
 var P3P_SHEET_ID = '1OoykvucMbX3fXKSl5GTyAcSgbAnB9l2SF565VAjKQOA';
 // Emel MRSM (akaun Microsoft 365): Google Sheet berasingan "Portal ICT MRSM Arau - DB Emel".
 var EMEL_SHEET_ID = '19rfC8H3O0fGBrXHEgQHDCzi73S2Lm06kVOrOuw3NjYQ';
+var EMEL_PEL_COLS = ['EMEL','ID','NAMA','KELAS','INFO','DIKEMASKINI'];
 var EMEL_COLS = ['EMEL','NAMA','LESEN','DISEKAT','OBJECT_ID','FIRST_NAME','LAST_NAME','TELEFON','EMEL_ALT','DEPARTMENT','JAWATAN','DICIPTA'];
 var P3P_COLS = {
   STAF: ['ID','NAMA','NO_KP','GRED','KATEGORI','PERANAN','JAWATAN','JABATAN','NO_GAJI','STATUS','DIKEMASKINI'],
@@ -185,6 +186,7 @@ function route_(q) {
     case 'skuDel': return admin_(u) || locked_(function () { return skuDel_(u, q); });
     case 'skuCopy': return admin_(u) || locked_(function () { return skuCopy_(u, q); });
     case 'emel': return admin_(u) || emel_();
+    case 'emelPel': return admin_(u) || locked_(function () { return emelPel_(u, q); });
     case 'emelImport': return admin_(u) || locked_(function () { return emelImport_(u, q); });
     case 'p3pStafDel': return admin_(u) || locked_(function () { return p3pStafDel_(u, q); });
     case 'logout': CacheService.getScriptCache().remove('t_' + q.token); return {ok:true};
@@ -744,14 +746,15 @@ function p3pStaf_(u, d) {
 /* ---------- Emel MRSM (DB berasingan) ---------- */
 function emelSh_(n) {
   var ss = SpreadsheetApp.openById(EMEL_SHEET_ID), sh = ss.getSheetByName(n);
-  if (!sh) { sh = ss.insertSheet(n); var h = n === 'META' ? ['FAIL','BIL','DIKEMASKINI'] : EMEL_COLS; sh.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  if (!sh) { sh = ss.insertSheet(n); var h = n === 'META' ? ['FAIL','BIL','DIKEMASKINI'] : n === 'PELAJAR' ? EMEL_PEL_COLS : EMEL_COLS; sh.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold'); sh.setFrozenRows(1); }
   return sh;
 }
 function emel_() {
   var a = emelSh_('AKAUN'), m = emelSh_('META'), n = a.getLastRow() - 1;
   var rows = n > 0 ? a.getRange(2, 1, n, EMEL_COLS.length).getDisplayValues().filter(function (r) { return r[0]; }) : [];
   var mv = m.getLastRow() > 1 ? m.getRange(2, 1, 1, 3).getDisplayValues()[0] : ['', '', ''];
-  return {ok:true, akaun:rows, meta:{fail:mv[0], bil:mv[1], tarikh:mv[2]}};
+  var p = emelSh_('PELAJAR'), pn = p.getLastRow() - 1, pel = pn > 0 ? p.getRange(2, 1, pn, EMEL_PEL_COLS.length).getDisplayValues().filter(function (r) { return r[0]; }) : [];
+  return {ok:true, akaun:rows, meta:{fail:mv[0], bil:mv[1], tarikh:mv[2]}, pel:pel};
 }
 function emelImport_(u, q) {
   // Ganti semua akaun dengan fail eksport baru (dihantar berperingkat). mula = kosongkan dahulu.
@@ -768,4 +771,22 @@ function emelImport_(u, q) {
     log_(u.id, 'emel muat naik', str_(q.fail), tot + ' akaun');
   }
   return {ok:true, n:out.length};
+}
+function emelPel_(u, q) {
+  // Simpan / kemas kini maklumat pelajar (dari fail pendaftaran) ikut EMEL.
+  var p = emelSh_('PELAJAR'), rows = q.rows || [], w = EMEL_PEL_COLS.length;
+  if (!Array.isArray(rows) || rows.length > 300) return {ok:false, error:'Data tidak sah'};
+  var n = p.getLastRow() - 1, E = n > 0 ? p.getRange(2, 1, n, 1).getValues().map(function (r) { return String(r[0]).toLowerCase(); }) : [];
+  var esc = function (v, m) { v = String(v == null ? '' : v).trim().slice(0, m || 300); return /^[='+\-@]/.test(v) ? "'" + v : v; };
+  var now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), baru = [], k = 0;
+  rows.forEach(function (r) {
+    var e = String(r[0] || '').trim(); if (!/^[^@\s]+@[^@\s]+$/.test(e)) return;
+    var info = String(r[4] || '{}'); try { JSON.parse(info); } catch (x) { info = '{}'; }
+    var v = [esc(e), esc(r[1]), esc(r[2]), esc(r[3]), info.slice(0, 40000), now], i = E.indexOf(e.toLowerCase());
+    if (i >= 0) p.getRange(i + 2, 1, 1, w).setValues([v]); else { baru.push(v); E.push(e.toLowerCase()); }
+    k++;
+  });
+  if (baru.length) p.getRange(p.getLastRow() + 1, 1, baru.length, w).setValues(baru);
+  log_(u.id, 'emel pelajar', '', k + ' rekod');
+  return {ok:true, n:k};
 }
