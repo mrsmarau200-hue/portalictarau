@@ -241,7 +241,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
     <div class="bar" style="margin-top:10px"><button class="btn" style="margin:0" id="emCsv">Muat turun CSV Microsoft 365</button><button class="b2" id="emCp">Salin senarai emel</button></div>
     <div class="wrap"><table><thead><tr><th>BIL</th><th>USERNAME</th><th>DISPLAY NAME</th><th>FIRST NAME</th><th>LAST NAME</th><th>DEPARTMENT</th><th>STATUS</th></tr></thead><tbody id="emB"></tbody></table></div>
    </div>
-   <div class="card"><div class="bar"><div><h2 style="margin:0">Analisis pengguna M365 sedia ada</h2><div class="small">Muat naik fail eksport pengguna (admin center &gt; Active users &gt; Export users). Akaun RA dipecah ikut tingkatan: RAyy1 = masuk Tingkatan 1 tahun 20yy, RAyy4 = masuk Tingkatan 4. Akaun bukan RA = staf / homeroom. Data tidak disimpan.</div></div></div>
+   <div class="card"><div class="bar"><div><h2 style="margin:0">Analisis pengguna M365 sedia ada</h2><div class="small">Muat naik fail eksport pengguna (admin center &gt; Active users &gt; Export users). Akaun RA dipecah ikut tingkatan: RAyy1 = masuk Tingkatan 1 tahun 20yy, RAyy4 = masuk Tingkatan 4. Akaun bukan RA = staf / homeroom. Data disimpan dalam Google Sheet berasingan (DB Emel) dan boleh dibuka dari mana-mana peranti.</div></div></div>
     <div class="bar" style="margin-top:10px"><button class="btn" style="margin:0" id="emAUp">Muat naik eksport pengguna (CSV)</button><input type="file" id="emAFile" accept=".csv,.xlsx" class="hide"><div style="min-width:120px"><label>Tahun sesi</label><select id="emAY"></select></div><div style="min-width:180px"><label>Kumpulan</label><select id="emAG"></select></div><div style="flex:1;min-width:160px"><label>Carian</label><input id="emAQ" placeholder="Nama atau emel..."></div><button class="b2" id="emAXls">Muat turun Excel (tab ikut tingkatan)</button></div>
     <div class="bar" style="margin-top:6px"><button class="b2" id="emADel">CSV padam pukal (Entra)</button><button class="b2" id="emACp">Salin emel</button><span class="small">Guna kumpulan yang dipilih. Jika "Semua kumpulan", alumni sahaja diambil.</span></div>
     <div class="small" id="emAFn"></div>
@@ -318,6 +318,6 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 
 <div id="pv" class="hide"><div class="tb"><button class="hbtn" id="pvP">Cetak / Simpan PDF</button><button class="b2" id="pvX">Tutup</button></div><div id="pvB"></div></div>
 <div class="toast hide" id="toast"></div>
-<script src="app.js?v=20261217e"></script>
+<script src="app.js?v=20261217f"></script>
 </body>
 </html>

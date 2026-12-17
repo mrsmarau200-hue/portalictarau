@@ -12,6 +12,8 @@ var STAF_SHEET_ID = '1plzCK_iEmpx2fkB3pvUwAQrXcTFAjqOj2jRLivRdt24';
 var STAF_TAB = 'STAF';
 // P3P / Nilai Sepunya: data dalam Google Sheet berasingan (bukan DB aset).
 var P3P_SHEET_ID = '1OoykvucMbX3fXKSl5GTyAcSgbAnB9l2SF565VAjKQOA';
+// Emel MRSM (akaun Microsoft 365): Google Sheet berasingan "Portal ICT MRSM Arau - DB Emel".
+var EMEL_SHEET_ID = '19rfC8H3O0fGBrXHEgQHDCzi73S2Lm06kVOrOuw3NjYQ';
 var P3P_COLS = {
   STAF: ['ID','NAMA','NO_KP','GRED','KATEGORI','PERANAN','JAWATAN','JABATAN','NO_GAJI','STATUS','DIKEMASKINI'],
   PENILAIAN: ['ID','TAHUN','PYD','PPP','PPP_KAT','PRS2','PRS2_KAT','PRS3','PRS3_KAT','TARIKH','OLEH'],
@@ -181,6 +183,8 @@ function route_(q) {
     case 'skuSave': return admin_(u) || locked_(function () { return skuSave_(u, q.data || {}); });
     case 'skuDel': return admin_(u) || locked_(function () { return skuDel_(u, q); });
     case 'skuCopy': return admin_(u) || locked_(function () { return skuCopy_(u, q); });
+    case 'emel': return admin_(u) || emel_();
+    case 'emelImport': return admin_(u) || locked_(function () { return emelImport_(u, q); });
     case 'p3pStafDel': return admin_(u) || locked_(function () { return p3pStafDel_(u, q); });
     case 'logout': CacheService.getScriptCache().remove('t_' + q.token); return {ok:true};
   }
@@ -734,4 +738,32 @@ function p3pStaf_(u, d) {
   else { var n = 0; rows.forEach(function (x) { var m = /^X(\d+)$/.exec(x.ID); if (m) n = Math.max(n, +m[1]); }); o.ID = 'X' + ('00' + (n + 1)).slice(-3); appendObj_(sh, o); }
   log_(u.id, 'p3p staf', o.ID, nama);
   return {ok:true, id:o.ID};
+}
+
+/* ---------- Emel MRSM (DB berasingan) ---------- */
+function emelSh_(n) {
+  var ss = SpreadsheetApp.openById(EMEL_SHEET_ID), sh = ss.getSheetByName(n);
+  if (!sh) { sh = ss.insertSheet(n); var h = n === 'META' ? ['FAIL','BIL','DIKEMASKINI'] : ['EMEL','NAMA','LESEN','DISEKAT']; sh.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function emel_() {
+  var a = emelSh_('AKAUN'), m = emelSh_('META'), n = a.getLastRow() - 1;
+  var rows = n > 0 ? a.getRange(2, 1, n, 4).getDisplayValues().filter(function (r) { return r[0]; }) : [];
+  var mv = m.getLastRow() > 1 ? m.getRange(2, 1, 1, 3).getDisplayValues()[0] : ['', '', ''];
+  return {ok:true, akaun:rows, meta:{fail:mv[0], bil:mv[1], tarikh:mv[2]}};
+}
+function emelImport_(u, q) {
+  // Ganti semua akaun dengan fail eksport baru (dihantar berperingkat). mula = kosongkan dahulu.
+  var a = emelSh_('AKAUN'), rows = q.rows || [];
+  if (!Array.isArray(rows) || rows.length > 400) return {ok:false, error:'Data tidak sah'};
+  if (q.mula) { var n = a.getLastRow() - 1; if (n > 0) a.getRange(2, 1, n, Math.max(4, a.getLastColumn())).clearContent(); }
+  var esc = function (v) { v = String(v == null ? '' : v).trim().slice(0, 300); return /^[='+\-@]/.test(v) ? "'" + v : v; };
+  var out = rows.map(function (r) { return [esc(r[0]), esc(r[1]), esc(r[2]), r[3] ? 'YA' : '']; }).filter(function (r) { return r[0]; });
+  if (out.length) a.getRange(a.getLastRow() + 1, 1, out.length, 4).setValues(out);
+  if (q.akhir) {
+    var tot = a.getLastRow() - 1, m = emelSh_('META');
+    m.getRange(2, 1, 1, 3).setValues([[str_(q.fail), tot, Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm')]]);
+    log_(u.id, 'emel muat naik', str_(q.fail), tot + ' akaun');
+  }
+  return {ok:true, n:out.length};
 }

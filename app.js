@@ -155,6 +155,7 @@ function render() {
   if (VIEW === "kl") rKl();
   if (VIEW === "p3p") rP3p();
   if (VIEW === "sku") rSku();
+  if (VIEW === "em" && !EMA.ok && !EMA.busy) emALoad();
 }
 
 /* ---------- PM helpers ---------- */
@@ -1563,12 +1564,26 @@ function rEmA() {
 $("emAUp").onclick = function () { $("emAFile").value = ""; $("emAFile").click(); };
 $("emAFile").onchange = async function () {
   var f = this.files[0]; if (!f) return; $("emAFn").textContent = "Membaca " + f.name + "...";
+  var U;
   try { await loadXLSX(); var wb = XLSX.read(await f.arrayBuffer(), {type: "array", raw: true}), J = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval: "", raw: false});
     var key = function (o, re) { var k = Object.keys(o).find(function (x) { return re.test(x.replace(/^\ufeff/, "")); }); return k ? o[k] : ""; };
-    EMA.u = J.map(function (o) { return {nm: String(key(o, /^Display name$/i)).trim(), upn: String(key(o, /^User principal name$/i)).trim(), lic: String(key(o, /^Licenses$/i)).trim(), blk: /true/i.test(key(o, /^Block credential$/i))}; }).filter(function (u) { return u.upn; });
-    $("emAFn").textContent = f.name + ": " + EMA.u.length + " akaun dibaca."; emASave(); if (!EMA.u.length) toast("Lajur 'User principal name' tidak dijumpai. Guna fail Export users dari admin center."); rEmA(); }
-  catch (e) { EMA.u = []; $("emAFn").textContent = "Gagal baca fail: " + (e && e.message || "pustaka Excel tak dapat dimuat, semak internet"); }
+    U = J.map(function (o) { return {nm: String(key(o, /^Display name$/i)).trim(), upn: String(key(o, /^User principal name$/i)).trim(), lic: String(key(o, /^Licenses$/i)).trim(), blk: /true/i.test(key(o, /^Block credential$/i))}; }).filter(function (u) { return u.upn; }); }
+  catch (e) { $("emAFn").textContent = "Gagal baca fail: " + (e && e.message || "pustaka Excel tak dapat dimuat, semak internet"); return; }
+  if (!U.length) { $("emAFn").textContent = ""; return toast("Lajur 'User principal name' tidak dijumpai. Guna fail Export users dari admin center."); }
+  if (!confirm("Ganti data dalam DB Emel (" + (EMA.u.length || 0) + " akaun) dengan " + U.length + " akaun dari fail " + f.name + "?")) { $("emAFn").textContent = ""; return; }
+  var C = [], cur = [], len = 0; U.forEach(function (u) { var r = [u.upn, u.nm, u.lic, u.blk ? 1 : 0], l = encodeURIComponent(JSON.stringify(r)).length; if (cur.length && len + l > 6000) { C.push(cur); cur = []; len = 0; } cur.push(r); len += l; }); if (cur.length) C.push(cur);
+  try { for (var i = 0; i < C.length; i++) { $("emAFn").textContent = "Menyimpan ke DB Emel " + (i + 1) + "/" + C.length + "... jangan tutup halaman"; await call("emelImport", {mula: i === 0, akhir: i === C.length - 1, fail: f.name, rows: C[i]}); }
+    EMA.ok = false; await emALoad(); toast(U.length + " akaun disimpan dalam DB Emel."); }
+  catch (e) { $("emAFn").textContent = "Gagal simpan: " + e.message + ". Data dalam DB mungkin separuh, sila muat naik semula."; }
 };
+async function emALoad() {
+  if (EMA.busy) return; EMA.busy = true; $("emAFn").textContent = "Memuatkan data dari DB Emel...";
+  try { var j = await call("emel"); EMA.u = (j.akaun || []).map(function (r) { return {upn: r[0], nm: r[1], lic: r[2], blk: r[3] === "YA"}; }); EMA.meta = j.meta || {}; EMA.ok = true; EMA.err = "";
+    $("emAFn").textContent = EMA.u.length + " akaun dalam DB Emel" + (EMA.meta.tarikh ? ", dikemas kini " + EMA.meta.tarikh : "") + (EMA.meta.fail ? " (" + EMA.meta.fail + ")" : "") + ".";
+    emASave(); }
+  catch (e) { EMA.err = e.message === "bad" ? "Apps Script belum dikemas kini. Tampal Code.gs baharu dan Deploy > New version." : "Gagal muat DB Emel: " + e.message; $("emAFn").textContent = EMA.err; }
+  EMA.busy = false; rEmA(); if (VIEW === "dash") dashEm();
+}
 $("emAY").onchange = rEmA; $("emAG").onchange = rEmA; $("emAQ").oninput = rEmA;
 $("emAXls").onclick = function () {
   var R = emARows(); if (!R.length) return toast("Muat naik fail eksport dulu.");
@@ -1624,6 +1639,7 @@ function emASave() { // simpan ringkasan (bilangan sahaja, tiada nama) dalam pel
 }
 function dashEm() {
   var adm = USER && USER.peranan === "pentadbir"; $("dEm").classList.toggle("hide", !adm); if (!adm) return;
+  if (!EMA.ok && !EMA.busy && !EMA.err) emALoad();
   var d = null; try { d = JSON.parse(localStorage.getItem("emDash") || "null"); } catch (e) {}
   if (!d) { $("dEmB").innerHTML = '<p class="small">Belum ada analisis. Buka <b>Emel MRSM &gt; Akaun Pelajar (M365)</b> dan muat naik fail Export users dari admin center.</p>'; return; }
   var G = d.G, ks = Object.keys(G).sort(function (a, b) { return G[a].k - G[b].k; }), pel = ks.filter(function (k) { return /^Tingkatan/.test(k); }), al = G["Tamat (alumni)"] || {n: 0, a3: 0, a1: 0};
@@ -1631,5 +1647,5 @@ function dashEm() {
   $("dEmT").textContent = "Akaun Microsoft 365 (sesi " + d.Y + ")";
   $("dEmB").innerHTML = '<div class="stats">' + [[d.n, "jumlah akaun", "var(--ac)"], [np, "pelajar aktif", "#3b6fd8"], [al.n, "alumni (boleh dipadam)", al.n ? "#d98a1c" : "#888"], [al.a3 + al.a1, "lesen alumni boleh dibebaskan", al.n ? "#c0392b" : "#888"], [(G["Bukan pelajar (staf / homeroom)"] || {n: 0}).n, "staf / homeroom", "#7a52c7"]].map(function (x) { return '<div class="st" style="--c:' + x[2] + '"><b>' + x[0] + "</b><span>" + x[1] + "</span></div>"; }).join("") + "</div>" +
     pel.map(function (k) { return hb(k, G[k].n, mx, G[k].n + " (A3 " + G[k].a3 + ", A1 " + G[k].a1 + ")"); }).join("") +
-    '<p class="small" style="margin-top:8px">Dari fail eksport yang dimuat naik pada ' + fd(d.t.slice(0, 10)) + '. Ringkasan disimpan dalam pelayar ini sahaja. Muat naik eksport baru untuk kemas kini.</p>';
+    '<p class="small" style="margin-top:8px">Dari DB Emel' + (EMA.meta && EMA.meta.tarikh ? ", dikemas kini " + esc(EMA.meta.tarikh) : "") + '. Muat naik eksport baru dalam Emel MRSM untuk kemas kini.</p>';
 }
