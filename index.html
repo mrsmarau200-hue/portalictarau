@@ -232,9 +232,12 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   <!-- EMEL PELAJAR -->
   <div id="v-em" class="hide"><h2 class="dt">Emel Pelajar (Microsoft 365)</h2>
    <div class="card"><h2>1. Masukkan senarai pelajar</h2>
-    <p class="small">Muat naik Excel/CSV yang ada lajur <b>ID daftar</b> (cth. RA261150) dan <b>Nama</b>. Lajur Tingkatan/Kelas pilihan. Atau tampal terus di bawah (satu pelajar setiap baris: ID, Nama). Data hanya diproses dalam pelayar ini, tidak disimpan.</p>
+    <p class="small">Muat naik Excel/CSV yang ada lajur <b>Nama</b> (dan <b>ID daftar</b> jika sudah ada, cth. RA261150). Lajur Tingkatan/Kelas pilihan. Atau tampal terus di bawah (satu pelajar setiap baris: ID, Nama). Data hanya diproses dalam pelayar ini, tidak disimpan.</p>
     <div class="bar"><button class="btn" style="margin:0" id="emUp">Muat naik Excel / CSV</button><input type="file" id="emFile" accept=".xlsx,.xls,.csv" class="hide"><span class="small" id="emFn"></span></div>
     <label>Atau tampal senarai</label><textarea id="emTx" rows="5" placeholder="RA261150	AARON ASYRAF BIN RIZAL ASDI&#10;RA261065, ADAM HADIEF ZAYYAN BIN AWALLUDIN"></textarea>
+    <div class="card" style="background:var(--grnbg,#eef6f1);margin:10px 0;padding:10px 12px"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="emGen" style="width:auto" checked> <b>Jana ID automatik</b> untuk pelajar yang tiada ID (cukup bagi nama sahaja)</label>
+     <div class="row" style="margin-top:6px"><div><label>Tahun masuk</label><select id="emGY"></select></div><div><label>Masuk tingkatan</label><select id="emGT"><option value="1">Tingkatan 1</option><option value="4">Tingkatan 4</option><option value="2">Tingkatan 2</option><option value="3">Tingkatan 3</option><option value="5">Tingkatan 5</option></select></div><div><label>Susunan nombor</label><select id="emGO"><option value="f">Ikut susunan dalam fail</option><option value="a">Ikut abjad nama</option></select></div></div>
+     <div class="small" id="emGInfo"></div></div>
     <div class="row"><div><label>Domain</label><input id="emDom" value="arau.mrsm.edu.my"></div><div><label>Job title</label><input id="emJob" value="Pelajar"></div></div>
    </div>
    <div class="card"><div class="bar"><div><h2 style="margin:0">2. Semak dan muat turun</h2><div class="small" id="emSum">Belum ada data.</div></div></div>
@@ -318,6 +321,6 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 
 <div id="pv" class="hide"><div class="tb"><button class="hbtn" id="pvP">Cetak / Simpan PDF</button><button class="b2" id="pvX">Tutup</button></div><div id="pvB"></div></div>
 <div class="toast hide" id="toast"></div>
-<script src="app.js?v=20261217f"></script>
+<script src="app.js?v=20261217g"></script>
 </body>
 </html>

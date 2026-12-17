@@ -1498,22 +1498,30 @@ function emRowsFromAoa(A) { // cari lajur ID dan Nama secara automatik
   for (var c = 0; c < nc; c++) { var k = A.filter(function (r) { return emIdOk(String(r[c] == null ? "" : r[c]).trim().toUpperCase()); }).length; if (k > best) { best = k; idc = c; } }
   for (var i = 0; i < Math.min(A.length, 10) && hdr < 0; i++) A[i].forEach(function (v, j) { var t = String(v == null ? "" : v).toUpperCase(); if (/^\s*(NAMA|NAME|FULL NAME)\b/.test(t) && nmc < 0) { nmc = j; hdr = i; } if (/^\s*(TINGKATAN|KELAS|FORM|CLASS)\b/.test(t) && dpc < 0) dpc = j; if (idc < 0 && /^\s*(ID|NO\.? ?DAFTAR|DAFTAR)/.test(t)) idc = j; });
   if (nmc < 0) { var L = 0; for (c = 0; c < nc; c++) { if (c === idc) continue; var s = A.reduce(function (a, r) { var t = String(r[c] == null ? "" : r[c]); return a + (/[A-Za-z]{2}/.test(t) ? t.length : 0); }, 0); if (s > L) { L = s; nmc = c; } } }
-  if (idc < 0 || nmc < 0) return [];
-  return A.slice(hdr + 1).map(function (r) { return {id: String(r[idc] == null ? "" : r[idc]).replace(/\s+/g, "").toUpperCase(), nm: emNm(r[nmc]), dp: dpc >= 0 ? String(r[dpc] == null ? "" : r[dpc]).trim() : ""}; })
+  if (nmc < 0) return [];
+  return A.slice(hdr + 1).map(function (r) { return {id: idc < 0 ? "" : String(r[idc] == null ? "" : r[idc]).replace(/\s+/g, "").toUpperCase(), nm: emNm(r[nmc]), dp: dpc >= 0 ? String(r[dpc] == null ? "" : r[dpc]).trim() : ""}; })
     .filter(function (r) { return r.id || r.nm; });
 }
 function emRows() {
   var tx = $("emTx").value.split(/\r?\n/).map(function (l) { var m = /^\s*([A-Za-z]{1,4}\d{4,8})\s*[,;\t|]?\s*(.*)$/.exec(l); return m ? [m[1], m[2]] : (l.trim() ? ["", l] : null); }).filter(Boolean);
-  var R = EM.file.concat(emRowsFromAoa(tx)), dom = $("emDom").value.trim().replace(/^@/, "") || "arau.mrsm.edu.my", seen = {};
+  var R = EM.file.concat(emRowsFromAoa(tx)).map(function (r) { return Object.assign({}, r); }), dom = $("emDom").value.trim().replace(/^@/, "") || "arau.mrsm.edu.my", seen = {};
+  var E = typeof EMA !== "undefined" && EMA ? EMA : {u: []}, ada = {}; (E.u || []).forEach(function (u) { ada[String(u.upn).split("@")[0].toUpperCase()] = 1; });
+  if ($("emGen").checked) { // ID = RA + yy (tahun masuk) + tingkatan masuk + 3 digit, sambung selepas nombor tertinggi sedia ada
+    var pre = "RA" + String($("emGY").value).slice(-2) + $("emGT").value, mx = 0, take = function (id) { if (id.indexOf(pre) === 0 && /^\d{3}$/.test(id.slice(pre.length))) mx = Math.max(mx, +id.slice(pre.length)); };
+    Object.keys(ada).forEach(take); R.forEach(function (r) { if (emIdOk(r.id)) take(r.id); });
+    var B = R.filter(function (r) { return !r.id && r.nm; }); if ($("emGO").value === "a") B = B.slice().sort(function (a, b) { return a.nm.localeCompare(b.nm, "ms"); });
+    var st0 = mx; B.forEach(function (r) { r.id = pre + ("00" + (++mx)).slice(-3); r.gen = 1; });
+    $("emGInfo").textContent = (E.ok ? "" : "DB Emel belum dimuatkan, jadi nombor mungkin bertindih. ") + "Format " + pre + "###. " + (st0 ? "Nombor tertinggi sedia ada " + pre + ("00" + st0).slice(-3) + ", " : "Tiada ID " + pre + " sedia ada, ") + (B.length ? "ID baru " + B[0].id + (B.length > 1 ? " hingga " + B[B.length - 1].id : "") + "." : "tiada pelajar tanpa ID.") + (mx > 999 ? " MELEBIHI 999!" : "");
+  } else $("emGInfo").textContent = "";
   return R.map(function (r) {
-    var st = !emIdOk(r.id) ? "ID tak sah" : !r.nm ? "Nama kosong" : seen[r.id] ? "ID berulang" : "OK"; seen[r.id] = 1;
-    var f = emSplit(r.nm); return {id: r.id, u: r.id + "@" + dom, nm: r.nm, fn: f[0], ln: f[1], dp: r.dp, st: st};
+    var st = !emIdOk(r.id) ? (r.id ? "ID tak sah" : "Tiada ID") : !r.nm ? "Nama kosong" : seen[r.id] ? "ID berulang" : ada[r.id] ? "Sudah ada dalam M365" : "OK"; seen[r.id] = 1;
+    var f = emSplit(r.nm); return {id: r.id, u: r.id + "@" + dom, nm: r.nm, fn: f[0], ln: f[1], dp: r.dp, st: st, gen: r.gen};
   });
 }
 function rEm() {
   var R = emRows(), ok = R.filter(function (r) { return r.st === "OK"; }).length;
   $("emSum").textContent = R.length ? ok + " sedia untuk CSV" + (R.length - ok ? ", " + (R.length - ok) + " ada masalah (tidak dimasukkan)" : "") + "." : "Belum ada data.";
-  $("emB").innerHTML = R.map(function (r, i) { return "<tr><td>" + (i + 1) + "</td><td>" + esc(r.u) + "</td><td>" + esc(r.nm) + "</td><td>" + esc(r.fn) + "</td><td>" + esc(r.ln) + "</td><td>" + esc(r.dp) + '</td><td style="color:' + (r.st === "OK" ? "var(--grn)" : "var(--red)") + ';font-weight:600">' + esc(r.st) + "</td></tr>"; }).join("") || '<tr><td colspan="7" class="small">Muat naik fail atau tampal senarai.</td></tr>';
+  $("emB").innerHTML = R.map(function (r, i) { return "<tr><td>" + (i + 1) + "</td><td>" + esc(r.u) + (r.gen ? ' <span class="small" style="color:#3b6fd8">(baru)</span>' : "") + "</td><td>" + esc(r.nm) + "</td><td>" + esc(r.fn) + "</td><td>" + esc(r.ln) + "</td><td>" + esc(r.dp) + '</td><td style="color:' + (r.st === "OK" ? "var(--grn)" : "var(--red)") + ';font-weight:600">' + esc(r.st) + "</td></tr>"; }).join("") || '<tr><td colspan="7" class="small">Muat naik fail atau tampal senarai.</td></tr>';
 }
 function emCsvCell(v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
 $("emUp").onclick = function () { $("emFile").value = ""; $("emFile").click(); };
@@ -1525,6 +1533,8 @@ $("emFile").onchange = async function () {
   catch (e) { EM.file = []; $("emFn").textContent = "Gagal baca fail: " + (e && e.message || "pustaka Excel tak dapat dimuat, semak internet"); }
 };
 $("emTx").oninput = rEm; $("emDom").oninput = rEm;
+(function () { var y = new Date().getFullYear(), o = ""; for (var i = y - 1; i <= y + 2; i++) o += '<option' + (i === y + 1 ? " selected" : "") + ">" + i + "</option>"; $("emGY").innerHTML = o; })();
+["emGen", "emGY", "emGT", "emGO"].forEach(function (k) { $(k).onchange = rEm; });
 $("emCsv").onclick = function () {
   var R = emRows().filter(function (r) { return r.st === "OK"; }); if (!R.length) { toast("Tiada rekod sah untuk dimuat turun."); return; }
   var job = $("emJob").value.trim(), L = [EM_H.join(",")].concat(R.map(function (r) { return [r.u, r.fn, r.ln, r.nm, job, r.dp, "", "", "", "", "", "", "", "", "", "Malaysia"].map(emCsvCell).join(","); }));
@@ -1582,7 +1592,7 @@ async function emALoad() {
     $("emAFn").textContent = EMA.u.length + " akaun dalam DB Emel" + (EMA.meta.tarikh ? ", dikemas kini " + EMA.meta.tarikh : "") + (EMA.meta.fail ? " (" + EMA.meta.fail + ")" : "") + ".";
     emASave(); }
   catch (e) { EMA.err = e.message === "bad" ? "Apps Script belum dikemas kini. Tampal Code.gs baharu dan Deploy > New version." : "Gagal muat DB Emel: " + e.message; $("emAFn").textContent = EMA.err; }
-  EMA.busy = false; rEmA(); if (VIEW === "dash") dashEm();
+  EMA.busy = false; rEmA(); rEm(); if (VIEW === "dash") dashEm();
 }
 $("emAY").onchange = rEmA; $("emAG").onchange = rEmA; $("emAQ").oninput = rEmA;
 $("emAXls").onclick = function () {
