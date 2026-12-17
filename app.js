@@ -135,7 +135,7 @@ document.addEventListener("visibilitychange", function () { if (!document.hidden
 
 function render() {
   if (!USER) return;
-  $("navMyp").classList.toggle("hide", USER.peranan !== "pentadbir"); $("navAdm").classList.toggle("hide", USER.peranan !== "pentadbir");
+  $("navMyp").classList.toggle("hide", USER.peranan !== "pentadbir"); $("navAdm").classList.toggle("hide", USER.peranan !== "pentadbir"); $("navEm").classList.toggle("hide", USER.peranan !== "pentadbir");
   var J = uniq(DB.aset.map(function (a) { return a.JENIS; })), L = uniq(DB.aset.map(function (a) { return a.LOKASI; }));
   var ak = $("ak").value; opts($("ak"), KATS.filter(function (k) { return DB.aset.some(function (a) { return kat(a) === k; }); }), "Semua kategori", 1);
   opts($("aj"), ak ? uniq(DB.aset.filter(function (a) { return kat(a) === $("ak").value; }).map(function (a) { return a.JENIS; })) : J, "Semua jenis", 1); opts($("al"), L, "Semua lokasi", 1); opts($("r1L"), L, "Semua lokasi", 1);
