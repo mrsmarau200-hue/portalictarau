@@ -1577,3 +1577,12 @@ $("emAXls").onclick = function () {
   sum.extra = keys.map(sh); doXls(sum);
 };
 rEmA();
+function emASel() { var g = $("emAG").value || "Tamat (alumni)"; return {g: g, L: emARows().filter(function (r) { return r.g === g; })}; }
+$("emADel").onclick = function () {
+  var x = emASel(); if (!x.L.length) return toast("Tiada akaun dalam kumpulan " + x.g + ".");
+  if (/Bukan pelajar/.test(x.g) && !confirm("Ini akaun staf / homeroom. Pasti nak jana CSV padam?")) return;
+  var csv = ["version:v1.0", "UserPrincipalName or Object ID [UPN or objectId] Required"].concat(x.L.map(function (r) { return r.upn; })).join("\r\n") + "\r\n";
+  var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"})); a.download = "Padam_" + x.g.replace(/[^A-Za-z0-9]+/g, "_").replace(/_+$/, "") + "_" + $("emAY").value + ".csv"; a.click();
+  toast(x.L.length + " akaun (" + x.g + ") dalam CSV padam pukal.");
+};
+$("emACp").onclick = function () { var x = emASel(); if (!x.L.length) return toast("Tiada akaun."); navigator.clipboard.writeText(x.L.map(function (r) { return r.upn; }).join("\n")).then(function () { toast(x.L.length + " emel (" + x.g + ") disalin."); }); };

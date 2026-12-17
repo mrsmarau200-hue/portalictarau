@@ -237,12 +237,13 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
    </div>
    <div class="card"><div class="bar"><div><h2 style="margin:0">Analisis pengguna M365 sedia ada</h2><div class="small">Muat naik fail eksport pengguna (admin center &gt; Active users &gt; Export users). Akaun RA dipecah ikut tingkatan: RAyy1 = masuk Tingkatan 1 tahun 20yy, RAyy4 = masuk Tingkatan 4. Akaun bukan RA = staf / homeroom. Data tidak disimpan.</div></div></div>
     <div class="bar" style="margin-top:10px"><button class="btn" style="margin:0" id="emAUp">Muat naik eksport pengguna (CSV)</button><input type="file" id="emAFile" accept=".csv,.xlsx" class="hide"><div style="min-width:120px"><label>Tahun sesi</label><select id="emAY"></select></div><div style="min-width:180px"><label>Kumpulan</label><select id="emAG"></select></div><div style="flex:1;min-width:160px"><label>Carian</label><input id="emAQ" placeholder="Nama atau emel..."></div><button class="b2" id="emAXls">Muat turun Excel (tab ikut tingkatan)</button></div>
+    <div class="bar" style="margin-top:6px"><button class="b2" id="emADel">CSV padam pukal (Entra)</button><button class="b2" id="emACp">Salin emel</button><span class="small">Guna kumpulan yang dipilih. Jika "Semua kumpulan", alumni sahaja diambil.</span></div>
     <div class="small" id="emAFn"></div>
     <div class="wrap"><table><thead><tr><th>KUMPULAN</th><th>BIL</th><th>LESEN A3</th><th>LESEN A1</th><th>LAIN / TIADA</th><th>DISEKAT</th></tr></thead><tbody id="emAS"></tbody></table></div>
     <div class="wrap" style="margin-top:10px;max-height:520px;overflow:auto"><table><thead><tr><th>BIL</th><th>NAMA</th><th>EMEL</th><th>KUMPULAN</th><th>MASUK</th><th>LESEN</th></tr></thead><tbody id="emAB"></tbody></table></div>
    </div>
    <div class="card"><h2>3. Upload ke Microsoft 365</h2>
-    <ol class="small" style="line-height:1.7"><li>Buka admin.microsoft.com &gt; Users &gt; Active users &gt; <b>Add multiple users</b>.</li><li>Pilih upload CSV dan pilih fail yang dimuat turun tadi.</li><li>Pilih lesen <b>Microsoft 365 A3 for students use benefit</b> dan lokasi Malaysia.</li><li>Microsoft akan jana kata laluan sementara. Muat turun / emel senarai keputusan untuk diserahkan pada pelajar.</li></ol>
+    <ol class="small" style="line-height:1.7"><li>Buka admin.microsoft.com &gt; Users &gt; Active users &gt; <b>Add multiple users</b>.</li><li>Pilih upload CSV dan pilih fail yang dimuat turun tadi.</li><li>Pilih lesen <b>Microsoft 365 A3 for students use benefit</b> dan lokasi Malaysia.</li><li>Microsoft akan jana kata laluan sementara. Muat turun / emel senarai keputusan untuk diserahkan pada pelajar.</li></ol><p class="small"><b>Padam alumni:</b> entra.microsoft.com &gt; Microsoft Entra ID &gt; Users &gt; All users &gt; Bulk operations &gt; <b>Bulk delete</b> &gt; upload CSV padam pukal. Akaun yang dipadam boleh dipulihkan dalam masa 30 hari (Deleted users) dan lesennya terus bebas.</p>
    </div>
   </div>
   <!-- KATA LALUAN -->
@@ -311,6 +312,6 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 
 <div id="pv" class="hide"><div class="tb"><button class="hbtn" id="pvP">Cetak / Simpan PDF</button><button class="b2" id="pvX">Tutup</button></div><div id="pvB"></div></div>
 <div class="toast hide" id="toast"></div>
-<script src="app.js?v=20261217b"></script>
+<script src="app.js?v=20261217c"></script>
 </body>
 </html>
