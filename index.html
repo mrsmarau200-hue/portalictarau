@@ -111,7 +111,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   <nav class="sl" id="nav"><a data-v="dash">&#128202; Papan Pemuka</a>
    <div class="grp" data-g="aset"><b>&#128187; Aset ICT</b><div class="gs"><a data-v="aset">Senarai Aset</a><a data-v="pm">Senggaraan (PM)</a><a data-v="ip">Rangkaian &amp; IP</a><a data-v="lupus">Pelupusan</a><a data-v="lap">Laporan</a></div></div>
    <div class="grp hide" data-g="myp" id="navMyp"><b>&#127919; MyPerformance</b><div class="gs"><a data-v="p3p">P3P Nilai Sepunya</a><a data-v="sku">SKU Agensi</a></div></div>
-   <div class="grp hide" data-g="adm" id="navAdm"><b>&#128737; Pentadbiran</b><div class="gs"><a data-v="kl">Kata Laluan</a><a data-v="usr">Pengguna</a></div></div></nav>
+   <div class="grp hide" data-g="adm" id="navAdm"><b>&#128737; Pentadbiran</b><div class="gs"><a data-v="em">Emel Pelajar (M365)</a><a data-v="kl">Kata Laluan</a><a data-v="usr">Pengguna</a></div></div></nav>
   <div class="sf"><a id="sout">&#128682; Log Keluar</a></div></aside>
  <div style="min-width:0">
   <!-- PAPAN PEMUKA -->
@@ -223,6 +223,22 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
     <div class="row"><div><label>Pegawai / staf berkaitan</label><input id="skfP"></div><div><label>Sumber rujukan</label><input id="skfR"></div></div>
     <div class="bar" style="margin-top:12px"><button class="btn" style="margin:0" id="skfSave">Simpan</button><button class="b2" id="skfCan">Batal</button><button class="b2 red hide" id="skfDel">Padam</button></div><div class="msg" id="skfMsg"></div></div>
    <div class="card"><div class="wrap"><table class="skt"><thead id="skH"></thead><tbody id="skB"></tbody></table></div></div></div>
+  <!-- EMEL PELAJAR -->
+  <div id="v-em" class="hide"><h2 class="dt">Emel Pelajar (Microsoft 365)</h2>
+   <div class="card"><h2>1. Masukkan senarai pelajar</h2>
+    <p class="small">Muat naik Excel/CSV yang ada lajur <b>ID daftar</b> (cth. RA261150) dan <b>Nama</b>. Lajur Tingkatan/Kelas pilihan. Atau tampal terus di bawah (satu pelajar setiap baris: ID, Nama). Data hanya diproses dalam pelayar ini, tidak disimpan.</p>
+    <div class="bar"><button class="btn" style="margin:0" id="emUp">Muat naik Excel / CSV</button><input type="file" id="emFile" accept=".xlsx,.xls,.csv" class="hide"><span class="small" id="emFn"></span></div>
+    <label>Atau tampal senarai</label><textarea id="emTx" rows="5" placeholder="RA261150	AARON ASYRAF BIN RIZAL ASDI&#10;RA261065, ADAM HADIEF ZAYYAN BIN AWALLUDIN"></textarea>
+    <div class="row"><div><label>Domain</label><input id="emDom" value="arau.mrsm.edu.my"></div><div><label>Job title</label><input id="emJob" value="Pelajar"></div></div>
+   </div>
+   <div class="card"><div class="bar"><div><h2 style="margin:0">2. Semak dan muat turun</h2><div class="small" id="emSum">Belum ada data.</div></div></div>
+    <div class="bar" style="margin-top:10px"><button class="btn" style="margin:0" id="emCsv">Muat turun CSV Microsoft 365</button><button class="b2" id="emCp">Salin senarai emel</button></div>
+    <div class="wrap"><table><thead><tr><th>BIL</th><th>USERNAME</th><th>DISPLAY NAME</th><th>FIRST NAME</th><th>LAST NAME</th><th>DEPARTMENT</th><th>STATUS</th></tr></thead><tbody id="emB"></tbody></table></div>
+   </div>
+   <div class="card"><h2>3. Upload ke Microsoft 365</h2>
+    <ol class="small" style="line-height:1.7"><li>Buka admin.microsoft.com &gt; Users &gt; Active users &gt; <b>Add multiple users</b>.</li><li>Pilih upload CSV dan pilih fail yang dimuat turun tadi.</li><li>Pilih lesen <b>Microsoft 365 A3 for students use benefit</b> dan lokasi Malaysia.</li><li>Microsoft akan jana kata laluan sementara. Muat turun / emel senarai keputusan untuk diserahkan pada pelajar.</li></ol>
+   </div>
+  </div>
   <!-- KATA LALUAN -->
   <div id="v-kl" class="hide"><h2 class="dt">Kata Laluan Peranti &amp; Sistem</h2>
    <div class="card" id="klLock"><h2 id="klLockT">Buka peti kata laluan</h2>
@@ -289,6 +305,6 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 
 <div id="pv" class="hide"><div class="tb"><button class="hbtn" id="pvP">Cetak / Simpan PDF</button><button class="b2" id="pvX">Tutup</button></div><div id="pvB"></div></div>
 <div class="toast hide" id="toast"></div>
-<script src="app.js?v=20261216b"></script>
+<script src="app.js?v=20261217a"></script>
 </body>
 </html>

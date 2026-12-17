@@ -122,7 +122,7 @@ function kat(a) { return a.KATEGORI || KAT_MAP[String(a.JENIS || "").trim()] || 
 var VIEW = "dash";
 function go(v) {
   VIEW = v;
-  ["dash", "aset", "pm", "ip", "lupus", "lap", "p3p", "sku", "kl", "usr"].forEach(function (x) { $("v-" + x).classList.toggle("hide", x !== v); });
+  ["dash", "aset", "pm", "ip", "lupus", "lap", "p3p", "sku", "em", "kl", "usr"].forEach(function (x) { $("v-" + x).classList.toggle("hide", x !== v); });
   $("nav").querySelectorAll("a").forEach(function (a) { a.classList.toggle("on", a.dataset.v === v); });
   var on = $("nav").querySelector('a[data-v="' + v + '"]'), g = on && on.closest(".grp"); if (g) g.classList.remove("shut");
   var sd = $("mnu").closest(".side"); sd.classList.remove("open"); $("mnu").setAttribute("aria-expanded", false); $("mnuV").textContent = on ? on.textContent.replace(/^\W+\s*/, "") : "";
@@ -1478,3 +1478,56 @@ $("skXls").onclick = function () { doXls(skReport()); };
 /* ---------- mula ---------- */
 if (TOKEN) { show("vApp"); call("all", {}).then(function (j) { VER = j.ver; DB = Object.assign(DB, j.data); USER = j.user; go("dash"); }).catch(function (e) { if (TOKEN) { toast(e.message); } else show("vLogin"); }); }
 else show("vLogin");
+
+/* ---------- EMEL PELAJAR (Microsoft 365) : diproses dalam pelayar sahaja ---------- */
+var EM = {file: []};
+var EM_H = ["Username", "First name", "Last name", "Display name", "Job title", "Department", "Office number", "Office phone", "Mobile phone", "Fax", "Alternate email address", "Address", "City", "State or province", "ZIP or postal code", "Country or region"];
+function emIdOk(v) { return /^[A-Z]{1,4}\d{4,8}$/.test(v); }
+function emNm(v) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim().toUpperCase(); }
+function emSplit(n) { // nama melayu: sebelum BIN/BINTI = first name, selepas = last name
+  var m = /^(.*?)\s+(BIN|BINTI|BT\.?|B\.|A\/L|A\/P|ANAK)\s+(.*)$/.exec(n);
+  if (m) return [m[1], m[3]];
+  var w = n.split(" "); return w.length > 1 ? [w.slice(0, -1).join(" "), w[w.length - 1]] : [n, ""];
+}
+function emRowsFromAoa(A) { // cari lajur ID dan Nama secara automatik
+  A = A.filter(function (r) { return r && r.some(function (c) { return String(c == null ? "" : c).trim(); }); });
+  if (!A.length) return [];
+  var nc = Math.max.apply(null, A.map(function (r) { return r.length; })), idc = -1, nmc = -1, dpc = -1, best = 0, hdr = -1;
+  for (var c = 0; c < nc; c++) { var k = A.filter(function (r) { return emIdOk(String(r[c] == null ? "" : r[c]).trim().toUpperCase()); }).length; if (k > best) { best = k; idc = c; } }
+  for (var i = 0; i < Math.min(A.length, 10) && hdr < 0; i++) A[i].forEach(function (v, j) { var t = String(v == null ? "" : v).toUpperCase(); if (/^\s*(NAMA|NAME|FULL NAME)\b/.test(t) && nmc < 0) { nmc = j; hdr = i; } if (/^\s*(TINGKATAN|KELAS|FORM|CLASS)\b/.test(t) && dpc < 0) dpc = j; if (idc < 0 && /^\s*(ID|NO\.? ?DAFTAR|DAFTAR)/.test(t)) idc = j; });
+  if (nmc < 0) { var L = 0; for (c = 0; c < nc; c++) { if (c === idc) continue; var s = A.reduce(function (a, r) { var t = String(r[c] == null ? "" : r[c]); return a + (/[A-Za-z]{2}/.test(t) ? t.length : 0); }, 0); if (s > L) { L = s; nmc = c; } } }
+  if (idc < 0 || nmc < 0) return [];
+  return A.slice(hdr + 1).map(function (r) { return {id: String(r[idc] == null ? "" : r[idc]).replace(/\s+/g, "").toUpperCase(), nm: emNm(r[nmc]), dp: dpc >= 0 ? String(r[dpc] == null ? "" : r[dpc]).trim() : ""}; })
+    .filter(function (r) { return r.id || r.nm; });
+}
+function emRows() {
+  var tx = $("emTx").value.split(/\r?\n/).map(function (l) { var m = /^\s*([A-Za-z]{1,4}\d{4,8})\s*[,;\t|]?\s*(.*)$/.exec(l); return m ? [m[1], m[2]] : (l.trim() ? ["", l] : null); }).filter(Boolean);
+  var R = EM.file.concat(emRowsFromAoa(tx)), dom = $("emDom").value.trim().replace(/^@/, "") || "arau.mrsm.edu.my", seen = {};
+  return R.map(function (r) {
+    var st = !emIdOk(r.id) ? "ID tak sah" : !r.nm ? "Nama kosong" : seen[r.id] ? "ID berulang" : "OK"; seen[r.id] = 1;
+    var f = emSplit(r.nm); return {id: r.id, u: r.id + "@" + dom, nm: r.nm, fn: f[0], ln: f[1], dp: r.dp, st: st};
+  });
+}
+function rEm() {
+  var R = emRows(), ok = R.filter(function (r) { return r.st === "OK"; }).length;
+  $("emSum").textContent = R.length ? ok + " sedia untuk CSV" + (R.length - ok ? ", " + (R.length - ok) + " ada masalah (tidak dimasukkan)" : "") + "." : "Belum ada data.";
+  $("emB").innerHTML = R.map(function (r, i) { return "<tr><td>" + (i + 1) + "</td><td>" + esc(r.u) + "</td><td>" + esc(r.nm) + "</td><td>" + esc(r.fn) + "</td><td>" + esc(r.ln) + "</td><td>" + esc(r.dp) + '</td><td style="color:' + (r.st === "OK" ? "var(--grn)" : "var(--red)") + ';font-weight:600">' + esc(r.st) + "</td></tr>"; }).join("") || '<tr><td colspan="7" class="small">Muat naik fail atau tampal senarai.</td></tr>';
+}
+function emCsvCell(v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+$("emUp").onclick = function () { $("emFile").value = ""; $("emFile").click(); };
+$("emFile").onchange = async function () {
+  var f = this.files[0]; if (!f) return; $("emFn").textContent = "Membaca " + f.name + "...";
+  try { await loadXLSX(); var wb = XLSX.read(await f.arrayBuffer(), {type: "array"}), R = [];
+    wb.SheetNames.forEach(function (n) { R = R.concat(emRowsFromAoa(XLSX.utils.sheet_to_json(wb.Sheets[n], {header: 1, defval: "", raw: false}))); });
+    EM.file = R; $("emFn").textContent = f.name + ": " + R.length + " baris dibaca."; if (!R.length) toast("Tiada lajur ID daftar (cth. RA261150) dijumpai dalam fail."); rEm(); }
+  catch (e) { EM.file = []; $("emFn").textContent = "Gagal baca fail: " + (e && e.message || "pustaka Excel tak dapat dimuat, semak internet"); }
+};
+$("emTx").oninput = rEm; $("emDom").oninput = rEm;
+$("emCsv").onclick = function () {
+  var R = emRows().filter(function (r) { return r.st === "OK"; }); if (!R.length) { toast("Tiada rekod sah untuk dimuat turun."); return; }
+  var job = $("emJob").value.trim(), L = [EM_H.join(",")].concat(R.map(function (r) { return [r.u, r.fn, r.ln, r.nm, job, r.dp, "", "", "", "", "", "", "", "", "", "Malaysia"].map(emCsvCell).join(","); }));
+  var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + L.join("\r\n") + "\r\n"], {type: "text/csv"})); a.download = "M365_Pelajar_" + new Date().toISOString().slice(0, 10) + ".csv"; a.click();
+  toast(R.length + " pelajar dimasukkan ke CSV.");
+};
+$("emCp").onclick = function () { var R = emRows().filter(function (r) { return r.st === "OK"; }); if (!R.length) return toast("Tiada rekod sah."); navigator.clipboard.writeText(R.map(function (r) { return r.u + "\t" + r.nm; }).join("\n")).then(function () { toast(R.length + " emel disalin."); }); };
+rEm();
