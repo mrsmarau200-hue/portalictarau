@@ -1569,7 +1569,7 @@ function rEmA() {
   $("emAG").innerHTML = '<option value="">Semua kumpulan</option>' + keys.map(function (k) { return '<option' + (k === g0 ? " selected" : "") + ">" + esc(k) + "</option>"; }).join("");
   $("emAS").innerHTML = keys.map(function (k) { var x = G[k]; return "<tr><td><b>" + esc(k) + "</b></td><td>" + x.n + "</td><td>" + x.a3 + "</td><td>" + x.a1 + "</td><td>" + x.ln + "</td><td>" + x.b + "</td></tr>"; }).join("") + (R.length ? "<tr><td><b>JUMLAH</b></td><td><b>" + R.length + "</b></td><td colspan=4></td></tr>" : '<tr><td colspan="6" class="small">Belum ada fail.</td></tr>');
   var g = $("emAG").value, L = R.filter(function (r) { return (!g || r.g === g) && (!q || (r.nm + " " + r.upn).toLowerCase().indexOf(q) >= 0); });
-  $("emAB").innerHTML = L.slice(0, 1500).map(function (r, i) { return "<tr><td>" + (i + 1) + "</td><td>" + esc(r.nm) + "</td><td>" + esc(r.upn) + "</td><td>" + esc(r.g) + "</td><td>" + esc(r.m) + "</td><td class=small>" + esc(r.lic) + (r.blk ? ' <b style="color:var(--red)">DISEKAT</b>' : "") + "</td></tr>"; }).join("");
+  EMA.L = L; $("emAB").innerHTML = L.slice(0, 1500).map(function (r, i) { return '<tr class="p3r" style="cursor:pointer" data-i="' + i + '"><td>' + (i + 1) + "</td><td>" + esc(r.nm) + "</td><td>" + esc(r.upn) + "</td><td>" + esc(r.g) + "</td><td>" + esc(r.m) + "</td><td class=small>" + esc(r.lic) + (r.blk ? ' <b style="color:var(--red)">DISEKAT</b>' : "") + "</td></tr>"; }).join("");
 }
 $("emAUp").onclick = function () { $("emAFile").value = ""; $("emAFile").click(); };
 $("emAFile").onchange = async function () {
@@ -1659,3 +1659,16 @@ function dashEm() {
     pel.map(function (k) { return hb(k, G[k].n, mx, G[k].n + " (A3 " + G[k].a3 + ", A1 " + G[k].a1 + ")"); }).join("") +
     '<p class="small" style="margin-top:8px">Dari DB Emel' + (EMA.meta && EMA.meta.tarikh ? ", dikemas kini " + esc(EMA.meta.tarikh) : "") + '. Muat naik eksport baru dalam Emel MRSM untuk kemas kini.</p>';
 }
+
+$("emAB").onclick = function (e) {
+  var tr = e.target.closest("tr[data-i]"); if (!tr || !EMA.L) return; var r = EMA.L[+tr.dataset.i]; if (!r) return;
+  var id = String(r.upn).split("@")[0].toUpperCase(), m = /^RA(\d{2})(\d)(\d+)$/.exec(id), Y = $("emAY").value;
+  var row = function (k, v) { return "<tr><th style=\"width:38%;text-align:left\">" + k + "</th><td>" + v + "</td></tr>"; };
+  $("dEmDh").textContent = r.nm || id;
+  $("dEmDb").innerHTML = '<table style="margin-top:10px">' + row("Nama", esc(r.nm)) + row("Emel", '<a href="mailto:' + esc(r.upn) + '">' + esc(r.upn) + "</a>") + row("ID daftar", esc(m ? id : "-")) +
+    (m ? row("Tahun masuk", "20" + m[1]) + row("Masuk tingkatan", "Tingkatan " + m[2]) + row("No. giliran", m[3]) : "") +
+    row("Kumpulan (sesi " + esc(Y) + ")", "<b>" + esc(r.g) + "</b>") + row("Lesen", esc(r.lic || "-")) + row("Sign-in", r.blk ? '<b style="color:var(--red)">Disekat</b>' : "Aktif") + "</table>" +
+    '<div class="bar" style="margin-top:12px"><button class="btn" style="margin:0" id="dEmCp">Salin emel</button></div>';
+  $("dEmCp").onclick = function () { navigator.clipboard.writeText(r.upn).then(function () { toast("Emel disalin."); }); };
+  $("dEmD").classList.remove("hide");
+};
