@@ -63,6 +63,7 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
 .gs{display:flex;flex-direction:column;gap:2px;margin:0 0 4px 14px;padding-left:8px;border-left:1px solid rgba(255,255,255,.22)}.grp.shut .gs{display:none}.gs a{padding:8px 12px!important;font-size:13.5px!important}
 .sf{margin-top:auto;border-top:1px solid rgba(255,255,255,.18);padding-top:10px}
 .dt{font-size:20px;margin:2px 0 12px}
+.dsec{margin:18px 0 10px;font-size:15px;color:var(--grn,#1f5f3f)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
 .st{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 14px 14px 18px;position:relative;overflow:hidden}
 .sug{position:absolute;left:0;right:0;top:100%;z-index:20;background:#fff;border:1px solid #ccc;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15);max-height:260px;overflow:auto}.sug div{padding:7px 10px;cursor:pointer;border-bottom:1px solid #eee}.sug div:hover,.sug div.on{background:#eef4ff}.sug small{display:block;color:#777}
@@ -116,10 +117,14 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   <div class="sf"><a id="sout">&#128682; Log Keluar</a></div></aside>
  <div style="min-width:0">
   <!-- PAPAN PEMUKA -->
-  <div id="v-dash"><h2 class="dt" id="wel"></h2><div class="stats" id="stats"></div>
+  <div id="v-dash"><h2 class="dt" id="wel"></h2><h3 class="dsec">&#128187; Aset ICT</h3><div class="stats" id="stats"></div>
    <div class="card"><h2 id="kitT">Kitaran PM semasa</h2><div id="kitB"></div></div>
    <div class="grid2"><div class="card"><h2>Aset aktif ikut kategori</h2><div id="byJ"></div></div><div class="card"><h2>Lokasi paling banyak aset</h2><div id="byL"></div></div></div>
-   <div class="card"><h2>Jaminan tamat dalam 90 hari</h2><div id="warr" class="small"></div></div></div>
+   <div class="card"><h2>Jaminan tamat dalam 90 hari</h2><div id="warr" class="small"></div></div>
+   <div id="dMyp" class="hide"><h3 class="dsec">&#127919; MyPerformance</h3>
+    <div class="grid2"><div class="card"><h2 id="dP3T">P3P Nilai Sepunya</h2><div id="dP3"></div></div><div class="card"><h2 id="dSkT">SKU Agensi</h2><div id="dSk"></div></div></div></div>
+   <div id="dEm" class="hide"><h3 class="dsec">&#128231; Emel MRSM</h3>
+    <div class="card"><h2 id="dEmT">Akaun Microsoft 365</h2><div id="dEmB"></div></div></div></div>
   <!-- SENARAI ASET -->
   <div id="v-aset" class="hide"><h2 class="dt">Senarai Aset</h2>
    <div class="card"><div class="bar"><div style="flex:2;min-width:200px"><label>Carian (no siri, no harta, model, lokasi, pengguna, IP)</label><input id="aq" placeholder="Taip untuk cari..."></div>
@@ -313,6 +318,6 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 
 <div id="pv" class="hide"><div class="tb"><button class="hbtn" id="pvP">Cetak / Simpan PDF</button><button class="b2" id="pvX">Tutup</button></div><div id="pvB"></div></div>
 <div class="toast hide" id="toast"></div>
-<script src="app.js?v=20261217d"></script>
+<script src="app.js?v=20261217e"></script>
 </body>
 </html>

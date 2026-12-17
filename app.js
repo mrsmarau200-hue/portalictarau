@@ -186,6 +186,7 @@ function rDash() {
   var now = new Date(), lim = new Date(now.getTime() + 90 * 864e5), tn = today(), tl = lim.toISOString().slice(0, 10);
   var w = A.filter(function (a) { return a.TAMAT_JAMINAN && a.TAMAT_JAMINAN >= tn && a.TAMAT_JAMINAN <= tl; });
   $("warr").innerHTML = w.length ? w.map(function (a) { return esc(a.JENIS + " " + a.JENAMA_MODEL + " (" + (a.NO_SIRI || a.ID) + ") di " + (a.LOKASI || "-")) + " tamat " + fd(a.TAMAT_JAMINAN); }).join("<br>") : "Tiada.";
+  dashMyp(); dashEm();
 }
 function hb(t, v, m, lbl) { return '<div class="hb"><div class="t"><span>' + esc(t) + "</span><b>" + esc(lbl) + '</b></div><div class="tr"><i style="width:' + Math.round(100 * v / (m || 1)) + '%"></i></div></div>'; }
 
@@ -651,7 +652,7 @@ async function p3Load() {
   if (P3.busy) return; P3.busy = true; $("p3Info").textContent = "Memuatkan data P3P... (boleh ambil 5-15 saat)";
   try { var j = await call("p3p"); P3.staf = j.staf || []; P3.nilai = j.nilai || []; P3.tetapan = j.tetapan || []; P3.ok = true; P3.built = ""; $("p3Info").textContent = "Data P3P disimpan dalam Google Sheet berasingan."; }
   catch (e) { P3.err = 1; $("p3Info").textContent = e.message === "bad" ? "Apps Script belum dikemas kini. Tampal Code.gs baharu dan Deploy > New version, kemudian tekan Muat semula." : "Gagal muat: " + e.message + ". Tekan Muat semula."; }
-  P3.busy = false; if (VIEW === "p3p") rP3p();
+  P3.busy = false; if (VIEW === "p3p") rP3p(); if (VIEW === "dash") dashMyp();
 }
 function rP3p() {
   var y0 = new Date().getFullYear(); if (!$("p3Y").options.length) { opts($("p3Y"), [y0 + 1, y0, y0 - 1].map(String)); $("p3Y").value = String(y0); }
@@ -1176,7 +1177,7 @@ async function skLoad() {
   if (SK.busy) return; SK.busy = true; $("skInfo").textContent = "Memuatkan SKU... (boleh ambil 5-15 saat)";
   try { var j = await call("sku"); SK.rows = j.rows || []; SK.strat = j.strat || []; SK.peg = j.peg || []; SK.staf = j.staf || []; SK.ok = true; SK.err = ""; }
   catch (e) { SK.err = e.message === "bad" ? "Apps Script belum dikemas kini. Tampal Code.gs baharu dan Deploy > New version, kemudian tekan F5." : "Gagal muat: " + e.message; }
-  SK.busy = false; if (VIEW === "sku") rSku();
+  SK.busy = false; if (VIEW === "sku") rSku(); if (VIEW === "dash") dashMyp();
 }
 function skYears() { var Y = uniq(SK.rows.map(function (r) { return String(r.TAHUN); })).sort(); if (!Y.length) Y = [String(new Date().getFullYear() + 1)]; return Y; }
 function skK() { return $("skK").value; }
@@ -1565,7 +1566,7 @@ $("emAFile").onchange = async function () {
   try { await loadXLSX(); var wb = XLSX.read(await f.arrayBuffer(), {type: "array", raw: true}), J = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval: "", raw: false});
     var key = function (o, re) { var k = Object.keys(o).find(function (x) { return re.test(x.replace(/^\ufeff/, "")); }); return k ? o[k] : ""; };
     EMA.u = J.map(function (o) { return {nm: String(key(o, /^Display name$/i)).trim(), upn: String(key(o, /^User principal name$/i)).trim(), lic: String(key(o, /^Licenses$/i)).trim(), blk: /true/i.test(key(o, /^Block credential$/i))}; }).filter(function (u) { return u.upn; });
-    $("emAFn").textContent = f.name + ": " + EMA.u.length + " akaun dibaca."; if (!EMA.u.length) toast("Lajur 'User principal name' tidak dijumpai. Guna fail Export users dari admin center."); rEmA(); }
+    $("emAFn").textContent = f.name + ": " + EMA.u.length + " akaun dibaca."; emASave(); if (!EMA.u.length) toast("Lajur 'User principal name' tidak dijumpai. Guna fail Export users dari admin center."); rEmA(); }
   catch (e) { EMA.u = []; $("emAFn").textContent = "Gagal baca fail: " + (e && e.message || "pustaka Excel tak dapat dimuat, semak internet"); }
 };
 $("emAY").onchange = rEmA; $("emAG").onchange = rEmA; $("emAQ").oninput = rEmA;
@@ -1586,3 +1587,49 @@ $("emADel").onclick = function () {
   toast(x.L.length + " akaun (" + x.g + ") dalam CSV padam pukal.");
 };
 $("emACp").onclick = function () { var x = emASel(); if (!x.L.length) return toast("Tiada akaun."); navigator.clipboard.writeText(x.L.map(function (r) { return r.upn; }).join("\n")).then(function () { toast(x.L.length + " emel (" + x.g + ") disalin."); }); };
+
+/* ---------- papan pemuka: MyPerformance & Emel ---------- */
+function dashMyp() {
+  var adm = USER && USER.peranan === "pentadbir"; $("dMyp").classList.toggle("hide", !adm); if (!adm) return;
+  var y0 = new Date().getFullYear();
+  if (!P3.ok && !P3.busy && !P3.err) p3Load();
+  if (!SK.ok && !SK.busy && !SK.err) skLoad();
+  if (!P3.ok) $("dP3").innerHTML = '<p class="small">' + (P3.err ? "Gagal muat data P3P. Buka menu P3P dan tekan Muat semula." : "Memuatkan data P3P...") + "</p>";
+  else {
+    var ys = P3.nilai.map(function (n) { return +n.TAHUN; }), y = ys.indexOf(y0 + 1) >= 0 ? y0 + 1 : y0, R = P3.nilai.filter(function (n) { return +n.TAHUN === y; });
+    var C = {}; R.forEach(function (n) { [n.PPP].concat(p3Ids(n, "PRS2"), p3Ids(n, "PRS3")).filter(Boolean).forEach(function (id) { if (p3Jab(id) !== "LUAR MRSM ARAU") C[id] = (C[id] || 0) + 1; }); });
+    var kos = R.filter(function (n) { return !n.PPP || !p3Ids(n, "PRS2").length || !p3Ids(n, "PRS3").length; }).length;
+    var ids = Object.keys(C), lb = ids.filter(function (i) { return C[i] >= 5; }), tot = ids.reduce(function (a, i) { return a + C[i]; }, 0);
+    var top = ids.sort(function (a, b) { return C[b] - C[a]; }).slice(0, 5), mx = top.length ? C[top[0]] : 1;
+    var J = {}; R.forEach(function (n) { var j = p3Jab(n.PYD); J[j] = (J[j] || 0) + 1; });
+    $("dP3T").textContent = "P3P Nilai Sepunya " + y;
+    $("dP3").innerHTML = '<div class="stats">' + [[R.length, "PYD", "var(--ac)"], [kos, "belum lengkap", kos ? "#d9534f" : "#888"], [ids.length ? (tot / ids.length).toFixed(1) : 0, "purata beban / penilai", "#7a52c7"], [lb.length, "penilai 5+ lantikan", lb.length ? "#d98a1c" : "#888"]].map(function (x) { return '<div class="st" style="--c:' + x[2] + '"><b>' + x[0] + "</b><span>" + x[1] + "</span></div>"; }).join("") + "</div>" +
+      '<p class="small" style="margin:6px 0 4px"><b>PYD ikut jabatan</b></p>' + Object.keys(J).sort(function (a, b) { return p3JabN(a) - p3JabN(b); }).map(function (k) { return hb(k, J[k], R.length, J[k]); }).join("") +
+      '<p class="small" style="margin:10px 0 4px"><b>Beban penilai tertinggi</b> (PPP + PRS2 + PRS3)</p>' + top.map(function (i) { return hb(p3Nm(i), C[i], mx, C[i]); }).join("");
+  }
+  if (!SK.ok) $("dSk").innerHTML = '<p class="small">' + (SK.err ? esc(SK.err) : "Memuatkan SKU...") + "</p>";
+  else {
+    var sy = SK.rows.map(function (r) { return +r.TAHUN; }), t = sy.indexOf(y0 + 1) >= 0 ? y0 + 1 : y0, S = SK.rows.filter(function (r) { return +r.TAHUN === t; });
+    var K = {}; S.forEach(function (r) { var k = String(r.KUMPULAN || "").replace(/^PELAKSANA - .*/, "PELAKSANA"); K[k] = (K[k] || 0) + 1; });
+    var nk = uniq(S.map(function (r) { return r.KUMPULAN; })).length, ns = uniq(S.map(function (r) { return r.KOD; })).length, mk = Math.max.apply(null, Object.values(K).concat(1));
+    $("dSkT").textContent = "SKU Agensi " + t;
+    $("dSk").innerHTML = '<div class="stats">' + [[S.length, "sub SKU", "var(--ac)"], [nk, "kumpulan", "#3b6fd8"], [ns, "SKU / strategi", "#7a52c7"]].map(function (x) { return '<div class="st" style="--c:' + x[2] + '"><b>' + x[0] + "</b><span>" + x[1] + "</span></div>"; }).join("") + "</div>" +
+      (S.length ? '<p class="small" style="margin:6px 0 4px"><b>Sub SKU ikut kumpulan</b></p>' + Object.keys(K).sort(function (a, b) { return K[b] - K[a]; }).map(function (k) { return hb(k, K[k], mk, K[k]); }).join("") : '<p class="small">Belum ada SKU tahun ' + t + ". Muat naik Excel SKU dalam menu SKU Agensi.</p>");
+  }
+}
+function emASave() { // simpan ringkasan (bilangan sahaja, tiada nama) dalam pelayar untuk papan pemuka
+  if (!EMA.u.length) return; var Y = new Date().getFullYear(), G = {};
+  EMA.u.forEach(function (u) { var g = emAGrp(u, Y), x = G[g.g] = G[g.g] || {k: g.k, n: 0, a3: 0, a1: 0}; x.n++; var l = emALes(u.lic); if (l === "A3") x.a3++; else if (l === "A1") x.a1++; });
+  try { localStorage.setItem("emDash", JSON.stringify({t: new Date().toISOString(), Y: Y, n: EMA.u.length, G: G})); } catch (e) {}
+}
+function dashEm() {
+  var adm = USER && USER.peranan === "pentadbir"; $("dEm").classList.toggle("hide", !adm); if (!adm) return;
+  var d = null; try { d = JSON.parse(localStorage.getItem("emDash") || "null"); } catch (e) {}
+  if (!d) { $("dEmB").innerHTML = '<p class="small">Belum ada analisis. Buka <b>Emel MRSM &gt; Akaun Pelajar (M365)</b> dan muat naik fail Export users dari admin center.</p>'; return; }
+  var G = d.G, ks = Object.keys(G).sort(function (a, b) { return G[a].k - G[b].k; }), pel = ks.filter(function (k) { return /^Tingkatan/.test(k); }), al = G["Tamat (alumni)"] || {n: 0, a3: 0, a1: 0};
+  var np = pel.reduce(function (a, k) { return a + G[k].n; }, 0), mx = Math.max.apply(null, pel.map(function (k) { return G[k].n; }).concat(1));
+  $("dEmT").textContent = "Akaun Microsoft 365 (sesi " + d.Y + ")";
+  $("dEmB").innerHTML = '<div class="stats">' + [[d.n, "jumlah akaun", "var(--ac)"], [np, "pelajar aktif", "#3b6fd8"], [al.n, "alumni (boleh dipadam)", al.n ? "#d98a1c" : "#888"], [al.a3 + al.a1, "lesen alumni boleh dibebaskan", al.n ? "#c0392b" : "#888"], [(G["Bukan pelajar (staf / homeroom)"] || {n: 0}).n, "staf / homeroom", "#7a52c7"]].map(function (x) { return '<div class="st" style="--c:' + x[2] + '"><b>' + x[0] + "</b><span>" + x[1] + "</span></div>"; }).join("") + "</div>" +
+    pel.map(function (k) { return hb(k, G[k].n, mx, G[k].n + " (A3 " + G[k].a3 + ", A1 " + G[k].a1 + ")"); }).join("") +
+    '<p class="small" style="margin-top:8px">Dari fail eksport yang dimuat naik pada ' + fd(d.t.slice(0, 10)) + '. Ringkasan disimpan dalam pelayar ini sahaja. Muat naik eksport baru untuk kemas kini.</p>';
+}
