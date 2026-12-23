@@ -99,6 +99,8 @@ tbody tr.ck{cursor:pointer}tbody tr.ck:hover{background:var(--grnbg)}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 @media(max-width:900px){.mnu{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border:0;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-weight:700;font-size:15px;cursor:pointer}.mnu span{margin-left:auto;font-weight:500;opacity:.85;font-size:13px}.side:not(.open) .sl,.side:not(.open) .sf{display:none}.side{gap:8px}.sl{flex-direction:column!important}.gs{flex-direction:column!important}.sf{flex-direction:column!important}input,select,textarea{font-size:16px}}
 @media(max-width:900px){.dash{grid-template-columns:minmax(0,1fr)}.side{position:static;min-height:0;padding:10px}.sl{flex-direction:row;flex-wrap:wrap}.grp{flex-basis:100%}.gs{flex-direction:row;flex-wrap:wrap;margin-left:6px}.sl a{padding:7px 10px;font-size:13px}.sf{flex-direction:row;margin-top:0}.brand{display:none}.row{grid-template-columns:1fr}.kv{grid-template-columns:120px 1fr}header{padding:10px 12px}main{padding:0 10px 30px}.hlogo{height:44px}}
+.mpc{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:10px 0}.mpc>div{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}.mpc>div.ok{background:#eef7f1;border-color:#bfe0cb}.mpc span{display:block;font-size:12px;color:var(--mut,#667)}.mpc b{display:block;font-size:22px;margin:4px 0 2px}.mpc i{display:block;font-style:normal;font-size:11px;color:var(--mut,#667)}.mpc em{display:block;height:5px;background:#e5e7e2;border-radius:3px;margin-top:6px}.mpc em u{display:block;height:5px;border-radius:3px;background:#2e8b57}
+.mpTabs button{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}.mpTabs button small{font-size:10px;font-weight:400;opacity:.7}.mpbr{display:grid;grid-template-columns:110px 1fr 70px;align-items:center;gap:10px;margin:10px 0;font-size:13px}.mpbr div{height:9px;background:#e5e7e2;border-radius:5px;overflow:hidden;display:flex}.mpbr div i{display:block;height:9px}
 </style>
 </head>
 <body>
@@ -232,8 +234,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
     <div class="bar" style="margin-top:12px"><button class="btn" style="margin:0" id="skfSave">Simpan</button><button class="b2" id="skfCan">Batal</button><button class="b2 red hide" id="skfDel">Padam</button></div><div class="msg" id="skfMsg"></div></div>
    <div class="card"><div class="wrap"><table class="skt"><thead id="skH"></thead><tbody id="skB"></tbody></table></div></div></div>
   <!-- PEMANTAUAN MYPERFORMANCE -->
-  <div id="v-mp" class="hide"><h2 class="dt">Pemantauan MyPerformance</h2>
-   <div class="card"><div class="bar"><div><b>Dataset semasa</b><div class="small" id="mpInfo">Memuatkan...</div></div><div style="margin-left:auto" class="bar"><button class="btn" style="margin:0" id="mpUp">Muat naik Laporan Keseluruhan (Excel)</button><button class="b2" id="mpXls">Muat turun Excel</button></div></div><input type="file" id="mpFile" accept=".xlsx,.xls,.csv" class="hide">
+  <div id="v-mp" class="hide"><div class="bar" style="align-items:flex-end;margin-bottom:10px"><div><div class="small" style="letter-spacing:.08em;font-weight:700">DASHBOARD PENGURUSAN</div><h2 class="dt" style="margin:2px 0">Pemantauan MyPerformance</h2><div class="small">Status data bagi MRSM Arau · Admin sahaja</div></div><div class="bar" style="margin-left:auto"><button class="b2" id="mpXls">Muat turun Excel</button><button class="btn" style="margin:0" id="mpUp">Muat naik Laporan Keseluruhan</button></div></div>
+   <div class="card"><b>Dataset semasa</b><div id="mpInfo" style="margin-top:4px">Memuatkan...</div><input type="file" id="mpFile" accept=".xlsx,.xls,.csv" class="hide">
     <div id="mpMap" class="hide" style="margin-top:10px;padding:10px 12px;border:1px dashed var(--bd);border-radius:10px">
      <div class="small" style="margin-bottom:6px"><b>Padankan lajur laporan.</b> Sistem dah teka. Semak dan betulkan kalau perlu, kemudian tekan Simpan. Data lama akan <b>diganti</b>.</div>
      <div class="row"><div id="mpMSw"><label>Tab</label><select id="mpMS"></select></div><div><label>Nama PYD</label><select id="mpMN"></select></div><div><label>No. KP</label><select id="mpMK"></select></div><div><label>Nama PP</label><select id="mpMP"></select></div><div><label>Jawatan</label><select id="mpMJ"></select></div><div><label>Kategori / Kumpulan</label><select id="mpMC"></select></div></div>
@@ -241,9 +243,10 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
      <label style="margin-top:8px">Nilai yang dikira <b>selesai</b></label><div id="mpMVal" class="small" style="display:flex;flex-wrap:wrap;gap:6px 14px"></div>
      <div class="small" id="mpMPv" style="margin-top:8px"></div>
      <div class="bar" style="margin-top:8px"><button class="btn" style="margin:0" id="mpGo">Simpan (ganti semua data)</button><button class="b2" id="mpCan">Batal</button><span class="small" id="mpMsg"></span></div></div></div>
-   <div class="tabs" id="mpTabs"><button data-t="sum" class="on">Ringkasan</button><button data-t="kat">Kategori</button><button data-t="pp">Analisis PP</button><button data-t="pyd">Senarai PYD</button></div>
-   <div id="mpT-sum"><div class="stats" id="mpS"></div>
+   <div class="tabs mpTabs" id="mpTabs"><button data-t="sum" class="on">Ringkasan<small>Statistik</small></button><button data-t="cart">Carta<small>Kemajuan</small></button><button data-t="kat">Kategori<small>Kumpulan</small></button><button data-t="pp">Analisis PP<small>Ranking</small></button><button data-t="pyd">Senarai PYD<small>Carian</small></button></div>
+   <div id="mpT-sum"><div class="card" style="padding:12px 16px" id="mpKc">Komponen dalam pengiraan: 0</div><div class="mpc" id="mpS"></div>
     <div class="grid2"><div class="card"><h2>Gambaran penyelesaian</h2><p class="small" style="margin-top:0">Peratus PYD yang selesai semua komponen.</p><div id="mpDonut"></div></div><div class="card"><h2>Status komponen</h2><p class="small" style="margin-top:0">Bilangan PYD selesai bagi setiap komponen.</p><div id="mpKB"></div></div></div></div>
+   <div id="mpT-cart" class="hide"><div class="card"><h2>Status terperinci setiap komponen</h2><p class="small" style="margin-top:0">Pecahan status sebenar dari HRMIS. Hijau = dikira selesai.</p><div id="mpCart"></div></div><div class="card"><h2>Kemajuan mengikut PP</h2><p class="small" style="margin-top:0">Peratus PYD selesai semua komponen bagi setiap PP.</p><div id="mpCartPP"></div></div></div>
    <div id="mpT-kat" class="hide"><div class="card"><h2>Ikut kategori</h2><div class="wrap"><table><thead id="mpKH"></thead><tbody id="mpKT"></tbody></table></div></div></div>
    <div id="mpT-pp" class="hide"><div class="card"><h2>Analisis mengikut PP</h2><div class="small">Ranking ikut jumlah PYD tertinggi. Bahagian beban ialah peratus PYD di bawah PP berbanding keseluruhan dataset.</div>
     <div class="wrap"><table><thead><tr><th>Ranking</th><th>Nama PP</th><th>Jumlah PYD</th><th>Selesai semua</th><th>Belum selesai</th><th style="min-width:150px">Kemajuan</th><th style="min-width:150px">Bahagian beban</th></tr></thead><tbody id="mpPP"></tbody></table></div></div></div>
@@ -345,6 +348,6 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 
 <div id="pv" class="hide"><div class="tb"><button class="hbtn" id="pvP">Cetak / Simpan PDF</button><button class="b2" id="pvX">Tutup</button></div><div id="pvB"></div></div>
 <div class="toast hide" id="toast"></div>
-<script src="app.js?v=20261223b"></script>
+<script src="app.js?v=20261223c"></script>
 </body>
 </html>
