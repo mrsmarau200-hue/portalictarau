@@ -1878,9 +1878,14 @@ $("mpXls").onclick = function () {
 $("mpPrn").onclick = function () {
   if (!MP.rows.length) return toast("Belum ada data."); var L = mpList(), K = MP.komp, f = $("mpF").value, fp = $("mpFP").value, q = $("mpQ").value.trim();
   if (!L.length) return toast("Tiada PYD dalam senarai.");
-  var tapis = [f === "s" ? "Selesai semua" : f === "b" ? "Belum selesai" : "", fp ? "PP: " + fp : "", q ? 'Carian: "' + q + '"' : ""].filter(Boolean).join(" · ");
-  var tk = function (v) { return v === 1 ? '<b style="color:#1e7a46">&#10003;</b>' : '<b style="color:#b3261e">&#10007;</b>'; };
-  var body = "<table><thead><tr><th>Bil</th><th>Nama PYD</th><th>No. KP</th><th>Jawatan</th><th>PP</th>" + K.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "<th>Status</th></tr></thead><tbody>" +
-    L.map(function (r, i) { return "<tr><td>" + (i + 1) + "</td><td>" + esc(r.nm) + "</td><td>" + esc(r.kp) + "</td><td>" + esc(r.jw) + "</td><td>" + esc(r.pp) + "</td>" + K.map(function (c) { return '<td style="text-align:center">' + tk(r.k[c]) + "</td>"; }).join("") + "<td>" + (mpAll(r) ? "Selesai" : "Belum") + "</td></tr>"; }).join("") + "</tbody></table>";
-  preview(paper("PEMANTAUAN MYPERFORMANCE - SENARAI PYD", (tapis ? tapis + " · " : "") + L.length + " daripada " + MP.rows.length + " PYD · Data: " + String(MP.meta.tarikh || "").replace(/^'/, ""), body, false));
+  var tapis = [f === "s" ? "Selesai semua" : f === "b" ? "Belum selesai" : "Semua status", fp ? "PP: " + fp : "", q ? 'Carian: "' + q + '"' : ""].filter(Boolean).join(" · ");
+  var N = L.length, S = L.filter(mpAll).length, pc = function (n) { return N ? 100 * n / N : 0; };
+  var tile = function (l, v, sub, p, hi) { return "<div" + (hi ? ' class="hi"' : "") + "><span>" + esc(l) + "</span><b>" + v + "</b><i>" + sub + '</i><u><s style="width:' + p + '%"></s></u></div>'; };
+  var tl = '<div class="tl">' + tile("Jumlah PYD", N, "dalam senarai ini", 100) + tile("Selesai semua", S + " / " + N, pc(S).toFixed(1) + "%", pc(S), true) +
+    K.map(function (c) { var n = L.filter(function (r) { return r.k[c] === 1; }).length; return tile(c, n, pc(n).toFixed(1) + "%", pc(n)); }).join("") + "</div>";
+  var tk = function (v) { return v === 1 ? '<span class="ok">&#10003;</span>' : '<span class="no">&#10007;</span>'; };
+  var body = tl + "<table><thead><tr><th style=\"width:26px\">Bil</th><th style=\"text-align:left\">Nama PYD / No. KP</th><th style=\"text-align:left\">Jawatan</th><th style=\"text-align:left\">Pegawai Penilai (PP)</th>" + K.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "<th>Status</th></tr></thead><tbody>" +
+    L.map(function (r, i) { var a = mpAll(r); return '<tr><td style="text-align:center;color:#777">' + (i + 1) + '</td><td class="nm"><b>' + esc(r.nm) + "</b><small>" + esc(r.kp) + '</small></td><td class="jw">' + esc(r.jw) + '</td><td class="pp">' + esc(r.pp) + "</td>" + K.map(function (c) { return '<td class="c" title="' + esc(r.k["_" + c] || "") + '">' + tk(r.k[c]) + "</td>"; }).join("") + '<td class="c" style="width:56px"><span class="pl ' + (a ? "s" : "b") + '">' + (a ? "SELESAI" : "BELUM") + "</span></td></tr>"; }).join("") + "</tbody></table>" +
+    '<div class="lg"><span class="ok">&#10003;</span> selesai &nbsp; <span class="no">&#10007;</span> belum selesai / dalam penilaian · Sumber: ' + esc(MP.meta.fail || "") + "</div>";
+  preview(paper("PEMANTAUAN MYPERFORMANCE - SENARAI PYD", tapis + " · Data HRMIS sehingga " + String(MP.meta.tarikh || "").replace(/^'/, ""), body, false).replace('class="paper"', 'class="paper mpr"'));
 };
