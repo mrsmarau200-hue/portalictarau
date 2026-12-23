@@ -1060,6 +1060,20 @@ function tbl(head, rows) { return "<table><thead><tr>" + head.map(function (h) {
 function preview(html) { $("pvB").innerHTML = html; $("pv").classList.remove("hide"); $("pv").scrollTop = 0; }
 $("pvX").onclick = function () { $("pv").classList.add("hide"); };
 $("pvP").onclick = function () { window.print(); };
+$("pvD").onclick = async function () { // simpan PDF terus (tanpa tetingkap cetak)
+  var el = $("pvB").querySelector(".paper"), btn = this; if (!el) return;
+  var t = (el.querySelector(".tt") || {}).textContent || "Laporan", fn = t.replace(/[^\w\s-]+/g, " ").replace(/\s+/g, " ").trim() + " " + today() + ".pdf";
+  btn.disabled = true; var o = btn.textContent; btn.textContent = "Menjana PDF...";
+  try { if (!window.html2pdf) await loadJs("https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js");
+    var box = document.createElement("div"); box.style.cssText = "position:absolute;left:0;top:0;width:1060px;background:#fff;z-index:-1"; box.appendChild(el.cloneNode(true)); document.body.appendChild(box);
+    var cl = box.firstChild; cl.classList.add("pdfx"); var sy = window.scrollY; window.scrollTo(0, 0);
+    await html2pdf().set({margin: [8, 8, 10, 8], filename: fn, image: {type: "jpeg", quality: 0.95}, html2canvas: {scale: 2, useCORS: true, backgroundColor: "#ffffff", scrollX: 0, scrollY: 0},
+      jsPDF: {unit: "mm", format: "a4", orientation: "landscape"}, pagebreak: {mode: ["css"], avoid: ["tr", ".gh", ".tl", ".sg"]}}).from(cl).save();
+    box.remove(); window.scrollTo(0, sy);
+    toast("PDF disimpan: " + fn); }
+  catch (e) { toast("Gagal jana PDF. Guna butang Cetak > Save as PDF."); var bx = document.querySelector("body>div>.paper.pdfx"); if (bx) bx.parentNode.remove(); }
+  btn.disabled = false; btn.textContent = o;
+};
 
 var AH = ["Bil", "ID", "Jenis", "Jenama & Model", "No Siri", "No Harta", "Lokasi", "Pengguna", "Tarikh Beli", "Harga (RM)", "Status"];
 function aRow(a, i) { return [i + 1, a.ID, a.JENIS, a.JENAMA_MODEL, a.NO_SIRI, a.NO_HARTA, a.LOKASI, a.PENGGUNA, fd(a.TARIKH_BELI), rm(a.HARGA), a.STATUS || "Aktif"]; }
