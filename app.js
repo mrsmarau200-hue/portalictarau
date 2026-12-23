@@ -773,6 +773,7 @@ function p3Stat() {
   $("p3AnD").innerHTML = Object.keys(D).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:90px" class="small">' + (k === 10 ? "10 atau lebih" : k + " lantikan") + '</span><div style="flex:1;background:var(--bd);border-radius:6px;height:18px"><div style="width:' + (D[k] / mx * 100) + '%;height:18px;border-radius:6px;background:' + (k >= 5 ? "#c0392b" : k >= 4 ? "#d98a1c" : "var(--grn)") + '"></div></div><b style="width:34px;text-align:right">' + D[k] + "</b></div>"; }).join("");
   var J = {}; dal.forEach(function (r) { var j = J[r.jb] = J[r.jb] || {n: 0, t: 0, m: 0, mi: ""}; j.n++; j.t += r.t; if (r.t > j.m) { j.m = r.t; j.mi = r.id; } });
   $("p3AnJ").innerHTML = Object.keys(J).sort(function (a, b) { return p3JabN(a) - p3JabN(b) || a.localeCompare(b); }).map(function (k) { var j = J[k]; return "<tr><td>" + esc(k) + "</td><td>" + j.n + "</td><td>" + j.t + "</td><td>" + (j.t / j.n).toFixed(1) + '</td><td class="small">' + j.m + (j.mi ? " (" + esc(p3Nm(j.mi)) + ")" : "") + "</td></tr>"; }).join("");
+  p3PpRen();
   var f0 = $("p3AnF").value, JL = uniq(A.map(function (r) { return r.jb; })).sort(function (a, b) { return p3JabN(a) - p3JabN(b) || a.localeCompare(b); });
   $("p3AnF").innerHTML = '<option value="">Semua jabatan</option>' + JL.map(function (j) { return '<option value="' + esc(j) + '">' + esc(j) + "</option>"; }).join(""); $("p3AnF").value = JL.indexOf(f0) >= 0 ? f0 : "";
   var L = p3AnList();
@@ -801,6 +802,21 @@ function p3AnRep(all) {
     cols: [{wch: 5}, {wch: 16}, {wch: 40}, {wch: 34}].concat(H.slice(4).map(function () { return {wch: 9}; }))};
 }
 $("p3AnX").onclick = function () { doXls(p3AnRep()); };
+function p3Selesai(n) { return /^(Y|YA|SELESAI|TRUE|1)$/i.test(String(n.SELESAI || n.STATUS || "").trim()); } // status selesai (akan diisi kemudian)
+function p3PpRows() {
+  var R = p3Rek(), P = {}; R.forEach(function (n) { if (!n.PPP) return; var x = P[n.PPP] = P[n.PPP] || {id: n.PPP, n: 0, s: 0}; x.n++; if (p3Selesai(n)) x.s++; });
+  return {tot: R.length, L: Object.keys(P).map(function (k) { return P[k]; }).sort(function (a, b) { return b.n - a.n || p3Nm(a.id).localeCompare(p3Nm(b.id), "ms"); })};
+}
+function p3PpRen() {
+  var D = p3PpRows(), bar = function (v, c) { return '<div style="display:flex;align-items:center;gap:8px"><span style="min-width:44px">' + v.toFixed(1) + '%</span><div style="flex:1;height:6px;background:#e5e7e2;border-radius:3px"><i style="display:block;height:6px;border-radius:3px;background:' + c + ";width:" + Math.min(100, v) + '%"></i></div></div>'; };
+  var mx = D.L.length ? D.L[0].n : 1;
+  $("p3PpB").innerHTML = D.L.map(function (x, i) { var b = x.n - x.s, kp = x.n ? 100 * x.s / x.n : 0, bh = D.tot ? 100 * x.n / D.tot : 0;
+    return "<tr><td>" + (i + 1) + "</td><td><b>" + esc(p3Nm(x.id)) + "</b></td><td>" + x.n + '</td><td style="color:var(--grn)">' + x.s + '</td><td style="color:#c77700">' + b + "</td><td>" + bar(kp, "#2e8b57") + '</td><td><div style="display:flex;align-items:center;gap:8px"><span style="min-width:44px">' + bh.toFixed(1) + '%</span><div style="flex:1;height:6px;background:#e5e7e2;border-radius:3px"><i style="display:block;height:6px;border-radius:3px;background:#d98a1c;width:' + Math.round(100 * x.n / mx) + '%"></i></div></div></td></tr>'; }).join("") ||
+    '<tr><td colspan="7" class="small">Tiada rekod tahun ini.</td></tr>';
+}
+$("p3PpX").onclick = function () { var D = p3PpRows();
+  doXls({sheet: "ANALISIS PP", title: "ANALISIS MENGIKUT PP - P3P TAHUN " + p3Y(), sub: D.tot + " PYD · " + D.L.length + " PP", xh: ["RANKING", "NAMA PP", "JUMLAH PYD", "SELESAI SEMUA", "BELUM SELESAI", "KEMAJUAN (%)", "BAHAGIAN BEBAN (%)"],
+    xr: D.L.map(function (x, i) { return [i + 1, p3Nm(x.id), x.n, x.s, x.n - x.s, +(x.n ? 100 * x.s / x.n : 0).toFixed(1), +(D.tot ? 100 * x.n / D.tot : 0).toFixed(1)]; }), filter: true}); };
 function p3Belum() {
   var done = {}; p3Rek().forEach(function (n) { done[n.PYD] = 1; });
   var L = p3Aktif().filter(function (s) { return !done[s.ID]; }).sort(function (a, b) { return a.NAMA.localeCompare(b.NAMA, "ms"); });
