@@ -122,7 +122,7 @@ function kat(a) { return a.KATEGORI || KAT_MAP[String(a.JENIS || "").trim()] || 
 var VIEW = "dash";
 function go(v) {
   VIEW = v;
-  ["dash", "aset", "pm", "ip", "lupus", "lap", "p3p", "sku", "em", "kl", "usr"].forEach(function (x) { $("v-" + x).classList.toggle("hide", x !== v); });
+  ["dash", "aset", "pm", "ip", "lupus", "lap", "mp", "p3p", "sku", "em", "kl", "usr"].forEach(function (x) { $("v-" + x).classList.toggle("hide", x !== v); });
   $("nav").querySelectorAll("a").forEach(function (a) { a.classList.toggle("on", a.dataset.v === v); });
   var on = $("nav").querySelector('a[data-v="' + v + '"]'), g = on && on.closest(".grp"); if (g) g.classList.remove("shut");
   var sd = $("mnu").closest(".side"); sd.classList.remove("open"); $("mnu").setAttribute("aria-expanded", false); $("mnuV").textContent = on ? on.textContent.replace(/^\W+\s*/, "") : "";
@@ -156,6 +156,7 @@ function render() {
   if (VIEW === "p3p") rP3p();
   if (VIEW === "sku") rSku();
   if (VIEW === "em" && !EMA.ok && !EMA.busy) emALoad();
+  if (VIEW === "mp") { if (!MP.ok && !MP.busy) mpLoad(); else rMp(); }
 }
 
 /* ---------- PM helpers ---------- */
@@ -1731,4 +1732,137 @@ $("emAB").onclick = function (e) {
     '<p class="small">Kumpulan kelas (Groups) tiada dalam fail eksport M365.</p>';
   $("dEmCp").onclick = function () { navigator.clipboard.writeText(r.upn).then(function () { toast("Emel disalin."); }); };
   $("dEmD").classList.remove("hide");
+};
+
+/* ---------- PEMANTAUAN MYPERFORMANCE ---------- */
+var MP = {rows: [], komp: [], meta: {}, tab: "sum"};
+function mpDoneGuess(v) { v = String(v).trim().toUpperCase(); if (!v) return false; if (/BELUM|TIDAK|TAK |X$|^X|GAGAL|KOSONG|DRAF|DRAFT|^0+%?$|^-$|PENDING|INCOMPLETE|NOT/.test(v)) return false; return /SELESAI|LENGKAP|SIAP|^YA$|^Y$|✓|✔|√|DISAHKAN|DILULUSKAN|^SAH|TELAH|DONE|COMPLETE|^100(\.0+)?%?$|DIHANTAR|HANTAR|SUBMIT|^TRUE$|^1$/.test(v); }
+async function mpLoad() {
+  MP.busy = true; $("mpInfo").textContent = "Memuatkan data pemantauan...";
+  try { var j = await call("mp"); MP.komp = []; try { MP.komp = JSON.parse(j.meta.komp || "[]"); } catch (e) {}
+    MP.rows = (j.rows || []).map(function (r) { var k = {}; try { k = JSON.parse(r[5] || "{}"); } catch (e) {} return {nm: r[0], kp: r[1], jw: r[2], kat: r[3], pp: r[4], k: k}; });
+    MP.meta = j.meta || {}; MP.ok = true; MP.err = ""; }
+  catch (e) { MP.err = e.message === "bad" ? "Apps Script belum dikemas kini. Tampal Code.gs baharu dan Deploy > New version." : "Gagal muat: " + e.message; }
+  MP.busy = false; if (VIEW === "mp") rMp(); if (VIEW === "dash") dashMyp();
+}
+function mpAll(r) { return MP.komp.length > 0 && MP.komp.every(function (c) { return r.k[c] === 1; }); }
+function mpBar(v, c, w) { return '<div style="display:flex;align-items:center;gap:8px"><span style="min-width:46px">' + v.toFixed(1) + '%</span><div style="flex:1;height:6px;background:#e5e7e2;border-radius:3px"><i style="display:block;height:6px;border-radius:3px;background:' + c + ";width:" + Math.min(100, w == null ? v : w) + '%"></i></div></div>'; }
+function mpPPRows() { var P = {}; MP.rows.forEach(function (r) { var k = r.pp || "(tiada PP)", x = P[k] = P[k] || {pp: k, n: 0, s: 0}; x.n++; if (mpAll(r)) x.s++; }); return Object.keys(P).map(function (k) { return P[k]; }).sort(function (a, b) { return b.n - a.n || a.pp.localeCompare(b.pp, "ms"); }); }
+function rMp() {
+  if (MP.err) { $("mpInfo").textContent = MP.err; return; } if (!MP.ok) return;
+  var R = MP.rows, N = R.length, K = MP.komp, S = R.filter(mpAll).length;
+  $("mpInfo").innerHTML = N ? "<b>" + esc(MP.meta.fail || "-") + "</b><br>Tarikh &amp; masa upload terakhir: <b>" + esc(MP.meta.tarikh || "-") + "</b> · Kaedah import: gantikan semua data · Komponen dalam pengiraan: " + K.length : "Belum ada data. Muat naik Excel <b>Laporan Keseluruhan</b> dari HRMIS MyPerformance.";
+  var card = function (v, l, sub, c) { return '<div class="st" style="--c:' + c + '"><b>' + v + "</b><span>" + l + (sub ? "<br>" + sub : "") + "</span></div>"; };
+  $("mpS").innerHTML = card(N, "Jumlah PYD", "", "var(--ac)") + card(S + " / " + N, "Semua komponen selesai", N ? (100 * S / N).toFixed(1) + "% keseluruhan" : "", "#2e8b57") +
+    K.map(function (c) { var n = R.filter(function (r) { return r.k[c] === 1; }).length; return card(n, esc(c) + " selesai", N ? (100 * n / N).toFixed(1) + "%" : "", "#3b6fd8"); }).join("");
+  var pc = N ? 100 * S / N : 0, deg = pc * 3.6;
+  $("mpDonut").innerHTML = '<div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap"><div style="width:170px;height:170px;border-radius:50%;background:conic-gradient(#2e8b57 0 ' + deg + 'deg,#e5e7e2 ' + deg + 'deg 360deg);display:flex;align-items:center;justify-content:center"><div style="width:120px;height:120px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font-size:24px">' + pc.toFixed(1) + '%</b><span class="small">Selesai semua</span></div></div><div class="small"><div>&#9679; <span style="color:#2e8b57">Selesai semua: ' + S + '</span></div><div style="margin-top:6px">&#9675; Belum selesai: ' + (N - S) + "</div></div></div>";
+  $("mpKB").innerHTML = K.map(function (c) { var n = R.filter(function (r) { return r.k[c] === 1; }).length; return hb(c, n, N, n + " / " + N); }).join("") || '<p class="small">Tiada komponen.</p>';
+  // kategori
+  var C = {}; R.forEach(function (r) { var k = r.kat || r.jw || "(tiada)", x = C[k] = C[k] || {n: 0, s: 0, c: {}}; x.n++; if (mpAll(r)) x.s++; K.forEach(function (c) { if (r.k[c] === 1) x.c[c] = (x.c[c] || 0) + 1; }); });
+  $("mpKH").innerHTML = "<tr><th>Kategori</th><th>PYD</th>" + K.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "<th>Selesai semua</th><th style=\"min-width:140px\">Kemajuan</th></tr>";
+  $("mpKT").innerHTML = Object.keys(C).sort(function (a, b) { return C[b].n - C[a].n; }).map(function (k) { var x = C[k]; return "<tr><td><b>" + esc(k) + "</b></td><td>" + x.n + "</td>" + K.map(function (c) { return "<td>" + (x.c[c] || 0) + "</td>"; }).join("") + "<td>" + x.s + "</td><td>" + mpBar(x.n ? 100 * x.s / x.n : 0, "#2e8b57") + "</td></tr>"; }).join("");
+  // PP
+  var P = mpPPRows(), mx = P.length ? P[0].n : 1;
+  $("mpPP").innerHTML = P.map(function (x, i) { return "<tr><td>" + (i + 1) + "</td><td><b>" + esc(x.pp) + "</b></td><td>" + x.n + '</td><td style="color:var(--grn)">' + x.s + '</td><td style="color:#c77700">' + (x.n - x.s) + "</td><td>" + mpBar(x.n ? 100 * x.s / x.n : 0, "#2e8b57") + "</td><td>" + mpBar(N ? 100 * x.n / N : 0, "#d98a1c", 100 * x.n / mx) + "</td></tr>"; }).join("") || '<tr><td colspan="7" class="small">Tiada data.</td></tr>';
+  // senarai
+  var fp = $("mpFP").value; $("mpFP").innerHTML = '<option value="">Semua PP</option>' + P.map(function (x) { return "<option" + (x.pp === fp ? " selected" : "") + ">" + esc(x.pp) + "</option>"; }).join("");
+  var q = $("mpQ").value.trim().toLowerCase(), f = $("mpF").value;
+  var L = R.filter(function (r) { var a = mpAll(r); return (!f || (f === "s") === a) && (!$("mpFP").value || r.pp === $("mpFP").value) && (!q || [r.nm, r.pp, r.kp, r.jw].join(" ").toLowerCase().indexOf(q) >= 0); });
+  $("mpLH").innerHTML = "<tr><th>BIL</th><th>NAMA PYD</th><th>PP</th>" + K.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "<th>STATUS</th></tr>";
+  var ic = function (v) { return v === 1 ? '<span style="color:#2e8b57;font-weight:700">&#10003;</span>' : '<span style="color:#c0392b">&#10007;</span>'; };
+  $("mpLB").innerHTML = L.map(function (r, i) { var a = mpAll(r); return "<tr><td>" + (i + 1) + "</td><td><b>" + esc(r.nm) + '</b><div class="small">' + esc([r.kp, r.jw].filter(Boolean).join(" · ")) + "</div></td><td class=small>" + esc(r.pp) + "</td>" + K.map(function (c) { return '<td title="' + esc(r.k["_" + c] || "") + '">' + ic(r.k[c]) + "</td>"; }).join("") + '<td><b style="color:' + (a ? "#2e8b57" : "#c77700") + '">' + (a ? "Selesai" : "Belum") + "</b></td></tr>"; }).join("") || '<tr><td colspan="9" class="small">Tiada PYD.</td></tr>';
+}
+$("mpTabs").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; MP.tab = b.dataset.t; this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); ["sum", "kat", "pp", "pyd"].forEach(function (t) { $("mpT-" + t).classList.toggle("hide", t !== MP.tab); }); };
+$("mpQ").oninput = rMp; $("mpF").onchange = rMp; $("mpFP").onchange = rMp;
+// --- muat naik
+$("mpUp").onclick = function () { $("mpFile").value = ""; $("mpFile").click(); };
+$("mpCan").onclick = function () { $("mpMap").classList.add("hide"); MP.up = null; };
+$("mpFile").onchange = async function () {
+  var f = this.files[0]; if (!f) return; $("mpMsg").textContent = "";
+  try { await loadXLSX(); var wb = XLSX.read(await f.arrayBuffer(), {type: "array"}), W = {};
+    wb.SheetNames.forEach(function (n) { var A = XLSX.utils.sheet_to_json(wb.Sheets[n], {header: 1, defval: "", raw: false}); if (A.some(function (r) { return r.some(function (c) { return String(c).trim(); }); })) W[n] = {A: A, M: wb.Sheets[n]["!merges"] || []}; });
+    var ns = Object.keys(W); if (!ns.length) throw new Error("fail kosong");
+    MP.up = {fn: f.name, W: W}; $("mpMS").innerHTML = ns.map(function (n) { return "<option>" + esc(n) + "</option>"; }).join(""); $("mpMS").value = ns.sort(function (a, b) { return W[b].A.length - W[a].A.length; })[0];
+    $("mpMSw").classList.toggle("hide", ns.length < 2); mpGuess(); $("mpMap").classList.remove("hide"); $("mpMap").scrollIntoView({behavior: "smooth", block: "start"}); }
+  catch (e) { toast("Gagal baca fail: " + (e && e.message || "pustaka Excel tak dapat dimuat")); }
+};
+function mpGuess() {
+  var w = MP.up.W[$("mpMS").value], A = w.A, hr = -1;
+  for (var i = 0; i < Math.min(A.length, 15); i++) if (A[i].some(function (c) { return /NAMA|NAME/i.test(c); }) && A[i].filter(function (c) { return String(c).trim(); }).length >= 3) { hr = i; break; }
+  if (hr < 0) hr = 0;
+  // tajuk 2 baris (sel bergabung): gabung baris atas jika ada
+  var nc = Math.max.apply(null, A.slice(hr, hr + 3).map(function (r) { return r.length; })), top = [];
+  if (hr > 0) { var T = A[hr - 1] || [], last = ""; for (var c = 0; c < nc; c++) { var t = String(T[c] || "").trim(); if (t) last = t; else if (!w.M.some(function (m) { return m.s.r === hr - 1 && m.s.c <= c && m.e.c >= c; })) last = ""; top.push(last); } }
+  var H = [], sub = A[hr + 1] || [], useSub = false;
+  // jika baris selepas tajuk juga tajuk (tiada nama orang), gabungkan
+  if (sub.filter(function (c) { return String(c).trim(); }).length >= 2 && !sub.some(function (c) { return /\b(BIN|BINTI|BT)\b/i.test(c); }) && sub.every(function (c) { return String(c).length < 40; })) useSub = true;
+  var hdr = A[hr], lastH = "";
+  for (c = 0; c < nc; c++) { var h = String(hdr[c] || "").trim(); if (h) lastH = h; else if (useSub && w.M.some(function (m) { return m.s.r === hr && m.s.c <= c && m.e.c >= c; })) h = lastH;
+    var parts = [top[c] && top[c] !== h ? top[c] : "", h, useSub ? String(sub[c] || "").trim() : ""].filter(Boolean); H.push(parts.join(" - ") || "Lajur " + (c + 1)); }
+  MP.up.hr = hr + (useSub ? 2 : 1); MP.up.H = H;
+  var U = H.map(function (h) { return h.toUpperCase(); }), D = A.slice(MP.up.hr);
+  var pick = function (f) { for (var k = 0; k < U.length; k++) if (f(U[k])) return k; return -1; };
+  var isPP = function (h) { return /\bPP\b|PPP|PENILAI|PENYELIA/.test(h); };
+  var nm = pick(function (h) { return /NAMA|NAME/.test(h) && /PYD|PEGAWAI YANG DINILAI|STAF|PEGAWAI/.test(h) && !isPP(h); }); if (nm < 0) nm = pick(function (h) { return /NAMA|NAME/.test(h) && !isPP(h); });
+  var kp = pick(function (h) { return /NO\.? ?K\/?P|MYKAD|KAD PENGENALAN|\bIC\b/.test(h) && !isPP(h); });
+  var pp = pick(function (h) { return isPP(h) && /NAMA|NAME/.test(h); }); if (pp < 0) pp = pick(function (h) { return isPP(h) && !/K\/?P|IC|GRED|JAWATAN/.test(h); });
+  var jw = pick(function (h) { return /JAWATAN|DESIGNATION/.test(h) && !isPP(h); }); if (jw < 0) jw = pick(function (h) { return /SKIM/.test(h) && !isPP(h); });
+  MP.up.gr = pick(function (h) { return /GRED/.test(h) && !isPP(h); });
+  var kt = pick(function (h) { return /KATEGORI|KUMPULAN/.test(h) && !isPP(h); }); if (kt < 0) kt = pick(function (h) { return /BAHAGIAN|JABATAN|UNIT/.test(h) && !isPP(h); });
+  var o = function (v) { return '<option value="-1">(tiada)</option>' + H.map(function (h, k) { return '<option value="' + k + '"' + (k === v ? " selected" : "") + ">" + esc(h) + "</option>"; }).join(""); };
+  $("mpMN").innerHTML = o(nm); $("mpMK").innerHTML = o(kp); $("mpMP").innerHTML = o(pp); $("mpMJ").innerHTML = o(jw); $("mpMC").innerHTML = o(kt);
+  // komponen: tajuk dikenali ATAU lajur yang nilainya kelihatan status
+  var used = [nm, kp, pp, jw, kt];
+  var KC = H.map(function (h, k) { var u = U[k], vals = D.map(function (r) { return String(r[k] == null ? "" : r[k]).trim(); }).filter(Boolean), uq = uniq(vals);
+    var name = /\bSKU\b|P\s*&\s*S|PERANCANGAN|\bKF\b|FUNGSIONAL|\bKTL\b|TERAS|NILAI SEPUNYA|\bNS\b|\bSKT\b|LNPT/.test(u), stat = vals.length && uq.length <= 8 && vals.filter(mpDoneGuess).length > 0;
+    return {k: k, on: used.indexOf(k) < 0 && (name || stat) && !/BIL|^NO\.?$|TARIKH|DATE/.test(u), cand: used.indexOf(k) < 0 && uq.length <= 12 && vals.length > 0}; }).filter(function (x) { return x.cand || x.on; });
+  $("mpMKomp").innerHTML = KC.map(function (x) { return '<label style="display:flex;gap:5px;align-items:center;margin:0"><input type="checkbox" style="width:auto" data-k="' + x.k + '"' + (x.on ? " checked" : "") + ">" + esc(H[x.k]) + "</label>"; }).join("") || "Tiada lajur status dijumpai.";
+  ["mpMN", "mpMK", "mpMP", "mpMJ", "mpMC"].forEach(function (id) { $(id).onchange = mpVals; }); $("mpMKomp").onchange = mpVals; mpVals();
+}
+function mpKName(h) { // nama pendek komponen (ikut paparan HRMIS)
+  var u = String(h).replace(/^STATUS[_\s-]*/i, "").replace(/[_\s-]*STATUS$/i, "").trim(), U = u.toUpperCase().replace(/[_\s]/g, "");
+  if (/^SKU/.test(U)) return "SKU"; if (/PENGLIBATAN|SUMBANGAN|^P&S/.test(U)) return "P&S"; if (/FUNGSIAN|FUNGSIONAL|^KF$/.test(U)) return "KF";
+  if (/TINGKAHLAKU|TERAS|^KTL$/.test(U)) return "KTL"; if (/NILAISEPUNYA|^NS$/.test(U)) return "Nilai Sepunya"; return u.replace(/_/g, " ");
+}
+function mpKs() { return [].slice.call($("mpMKomp").querySelectorAll("input:checked")).map(function (i) { return +i.dataset.k; }); }
+function mpVals() { // senarai nilai berbeza dalam lajur komponen, tanda yang dianggap selesai
+  var A = MP.up.W[$("mpMS").value].A.slice(MP.up.hr), ks = mpKs(), V = {};
+  A.forEach(function (r) { ks.forEach(function (k) { var v = String(r[k] == null ? "" : r[k]).trim(); V[v] = (V[v] || 0) + 1; }); });
+  var keep = {}; [].slice.call($("mpMVal").querySelectorAll("input")).forEach(function (i) { keep[i.dataset.v] = i.checked; });
+  $("mpMVal").innerHTML = Object.keys(V).sort(function (a, b) { return V[b] - V[a]; }).slice(0, 40).map(function (v) { var on = v in keep ? keep[v] : mpDoneGuess(v); return '<label style="display:flex;gap:5px;align-items:center;margin:0"><input type="checkbox" style="width:auto" data-v="' + esc(v) + '"' + (on ? " checked" : "") + ">" + esc(v || "(kosong)") + ' <span style="color:#888">(' + V[v] + ")</span></label>"; }).join("") || "Pilih lajur komponen dulu.";
+  $("mpMVal").onchange = mpPrev; mpPrev();
+}
+function mpBuild() {
+  var A = MP.up.W[$("mpMS").value].A.slice(MP.up.hr), H = MP.up.H, ks = mpKs(), ok = {};
+  [].slice.call($("mpMVal").querySelectorAll("input:checked")).forEach(function (i) { ok[i.dataset.v] = 1; });
+  var g = function (r, id) { var k = +$(id).value; return k < 0 ? "" : String(r[k] == null ? "" : r[k]).replace(/\s+/g, " ").trim(); };
+  var KN = ks.map(function (k) { return mpKName(H[k]); });
+  var R = A.map(function (r) { var o = {}; ks.forEach(function (k, i) { var v = String(r[k] == null ? "" : r[k]).trim(); o[KN[i]] = ok[v] ? 1 : 0; o["_" + KN[i]] = v; }); var gr = MP.up.gr >= 0 && MP.up.gr !== +$("mpMJ").value ? String(r[MP.up.gr] == null ? "" : r[MP.up.gr]).trim() : ""; return {nm: g(r, "mpMN"), kp: g(r, "mpMK"), jw: [g(r, "mpMJ"), gr].filter(Boolean).join(" "), kat: g(r, "mpMC"), pp: g(r, "mpMP"), k: o}; })
+    .filter(function (r) { return r.nm && !/^(JUMLAH|TOTAL|BIL)/i.test(r.nm) && /[A-Za-z]{2}/.test(r.nm); });
+  return {R: R, K: KN};
+}
+function mpPrev() { var b = mpBuild(), s = b.R.filter(function (r) { return b.K.length && b.K.every(function (c) { return r.k[c] === 1; }); }).length;
+  $("mpMPv").innerHTML = "Pratonton: <b>" + b.R.length + " PYD</b>, " + b.K.length + " komponen (" + esc(b.K.join(", ")) + "), <b>" + s + "</b> selesai semua." + (b.R[0] ? " Contoh: " + esc(b.R[0].nm) + (b.R[0].pp ? " (PP: " + esc(b.R[0].pp) + ")" : "") : ""); }
+$("mpMS").onchange = mpGuess;
+$("mpGo").onclick = async function () {
+  var b = mpBuild(), m = $("mpMsg"), btn = this; if (!b.R.length) return toast("Tiada PYD dibaca. Semak lajur Nama PYD.");
+  if (!b.K.length) return toast("Tanda sekurang-kurangnya satu lajur komponen.");
+  if (MP.rows.length && !confirm("Ganti " + MP.rows.length + " PYD sedia ada dengan " + b.R.length + " PYD dari " + MP.up.fn + "?")) return;
+  var C = [], cur = [], len = 0; b.R.forEach(function (r) { var a = [r.nm, r.kp, r.jw, r.kat, r.pp, JSON.stringify(r.k)], l = encodeURIComponent(JSON.stringify(a)).length; if (cur.length && len + l > 6000) { C.push(cur); cur = []; len = 0; } cur.push(a); len += l; }); if (cur.length) C.push(cur);
+  btn.disabled = true;
+  try { for (var i = 0; i < C.length; i++) { m.textContent = "Menyimpan " + (i + 1) + "/" + C.length + "... jangan tutup halaman"; await call("mpImport", {mula: i === 0, akhir: i === C.length - 1, fail: MP.up.fn, komp: JSON.stringify(b.K), rows: C[i]}); }
+    m.textContent = ""; $("mpMap").classList.add("hide"); MP.up = null; toast(b.R.length + " PYD disimpan."); await mpLoad(); }
+  catch (e) { m.textContent = "Gagal: " + e.message; }
+  btn.disabled = false;
+};
+$("mpXls").onclick = function () {
+  if (!MP.rows.length) return toast("Belum ada data."); var K = MP.komp, N = MP.rows.length, P = mpPPRows();
+  var L = {sheet: "SENARAI PYD", title: "PEMANTAUAN MYPERFORMANCE - SENARAI PYD", sub: (MP.meta.fail || "") + " · upload " + (MP.meta.tarikh || ""), xh: ["BIL", "NAMA PYD", "NO. KP", "JAWATAN", "KATEGORI", "PP"].concat(K, ["STATUS"]),
+    xr: MP.rows.map(function (r, i) { return [i + 1, r.nm, r.kp, r.jw, r.kat, r.pp].concat(K.map(function (c) { return r.k[c] === 1 ? "Selesai" : (r.k["_" + c] || "Belum"); }), [mpAll(r) ? "SELESAI" : "BELUM"]); }), filter: true};
+  var S = {sheet: "RINGKASAN", title: "PEMANTAUAN MYPERFORMANCE - RINGKASAN", sub: N + " PYD", xh: ["PERKARA", "BILANGAN", "PERATUS"],
+    xr: [["Semua komponen selesai", MP.rows.filter(mpAll).length, +(100 * MP.rows.filter(mpAll).length / N).toFixed(1)]].concat(K.map(function (c) { var n = MP.rows.filter(function (r) { return r.k[c] === 1; }).length; return [c + " selesai", n, +(100 * n / N).toFixed(1)]; }))};
+  var A = {sheet: "ANALISIS PP", title: "ANALISIS MENGIKUT PP", sub: P.length + " PP", xh: ["RANKING", "NAMA PP", "JUMLAH PYD", "SELESAI SEMUA", "BELUM SELESAI", "KEMAJUAN (%)", "BAHAGIAN BEBAN (%)"],
+    xr: P.map(function (x, i) { return [i + 1, x.pp, x.n, x.s, x.n - x.s, +(x.n ? 100 * x.s / x.n : 0).toFixed(1), +(100 * x.n / N).toFixed(1)]; }), filter: true};
+  S.extra = [A, L]; doXls(S);
 };

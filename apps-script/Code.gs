@@ -22,7 +22,9 @@ var P3P_COLS = {
   TETAPAN: ['TAHUN','BIL_PRS2','BIL_PRS3'],
   SKU: ['ID','TAHUN','KUMPULAN','BIL','PEGAWAI','RUJUKAN','KOD','SKU','SUB_SKU','UNIT','SASARAN','FORMULA','NOTA','DIKEMASKINI'],
   SKU_STRAT: ['TAHUN','KOD','SKU','RUJUKAN'],
-  SKU_PEG: ['TAHUN','KUMPULAN','STAF','DIKEMASKINI']
+  SKU_PEG: ['TAHUN','KUMPULAN','STAF','DIKEMASKINI'],
+  MP_DATA: ['NAMA','NO_KP','JAWATAN','KATEGORI','PP','KOMP'],
+  MP_META: ['FAIL','TARIKH','KOMPONEN','BIL','OLEH']
 };
 // PRS2/PRS3 boleh lebih dari seorang: disimpan sebagai ID dipisah koma (kategori juga dipisah koma).
 
@@ -187,6 +189,8 @@ function route_(q) {
     case 'skuCopy': return admin_(u) || locked_(function () { return skuCopy_(u, q); });
     case 'emel': return admin_(u) || emel_();
     case 'emelPel': return admin_(u) || locked_(function () { return emelPel_(u, q); });
+    case 'mp': return admin_(u) || mp_();
+    case 'mpImport': return admin_(u) || locked_(function () { return mpImport_(u, q); });
     case 'emelImport': return admin_(u) || locked_(function () { return emelImport_(u, q); });
     case 'p3pStafDel': return admin_(u) || locked_(function () { return p3pStafDel_(u, q); });
     case 'logout': CacheService.getScriptCache().remove('t_' + q.token); return {ok:true};
@@ -789,4 +793,27 @@ function emelPel_(u, q) {
   if (baru.length) p.getRange(p.getLastRow() + 1, 1, baru.length, w).setValues(baru);
   log_(u.id, 'emel pelajar', '', k + ' rekod');
   return {ok:true, n:k};
+}
+
+/* ---------- Pemantauan MyPerformance (laporan HRMIS, dalam DB P3P) ---------- */
+function mp_() {
+  var d = p3pSh_('MP_DATA'), m = p3pSh_('MP_META'), n = d.getLastRow() - 1;
+  var rows = n > 0 ? d.getRange(2, 1, n, P3P_COLS.MP_DATA.length).getDisplayValues().filter(function (r) { return r[0]; }) : [];
+  var mv = m.getLastRow() > 1 ? m.getRange(2, 1, 1, P3P_COLS.MP_META.length).getDisplayValues()[0] : ['', '', '[]', '', ''];
+  return {ok:true, rows:rows, meta:{fail:mv[0], tarikh:mv[1], komp:mv[2], bil:mv[3], oleh:mv[4]}};
+}
+function mpImport_(u, q) {
+  // Ganti semua data pemantauan dengan laporan baru (dihantar berperingkat).
+  var d = p3pSh_('MP_DATA'), rows = q.rows || [], w = P3P_COLS.MP_DATA.length;
+  if (!Array.isArray(rows) || rows.length > 300) return {ok:false, error:'Data tidak sah'};
+  if (q.mula) { var n = d.getLastRow() - 1; if (n > 0) d.getRange(2, 1, n, Math.max(w, d.getLastColumn())).clearContent(); }
+  var esc = function (v, m) { v = String(v == null ? '' : v).trim().slice(0, m || 300); return /^[='+\-@]/.test(v) ? "'" + v : v; };
+  var out = rows.map(function (r) { var k = String(r[5] || '{}'); try { JSON.parse(k); } catch (x) { k = '{}'; } return [esc(r[0]), esc(r[1]), esc(r[2]), esc(r[3]), esc(r[4]), k.slice(0, 20000)]; }).filter(function (r) { return r[0]; });
+  if (out.length) d.getRange(d.getLastRow() + 1, 1, out.length, w).setValues(out);
+  if (q.akhir) {
+    var tot = d.getLastRow() - 1, m = p3pSh_('MP_META'), kp = String(q.komp || '[]'); try { JSON.parse(kp); } catch (x) { kp = '[]'; }
+    m.getRange(2, 1, 1, P3P_COLS.MP_META.length).setValues([[str_(q.fail), "'" + Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm:ss'), kp.slice(0, 5000), tot, u.id]]);
+    log_(u.id, 'pemantauan muat naik', str_(q.fail), tot + ' PYD');
+  }
+  return {ok:true, n:out.length};
 }
