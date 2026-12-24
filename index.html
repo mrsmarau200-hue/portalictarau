@@ -144,8 +144,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   <!-- PM -->
   <div id="v-pm" class="hide"><h2 class="dt">Senggaraan Pencegahan (PM)</h2>
    <div class="card"><h2>Rekod PM ikut bilik</h2><p class="small" style="margin-top:0">Pilih lokasi atau cari aset, tanda aset yang sudah di-PM, isi semakan sekali dan simpan. Keputusan dan catatan boleh diubah untuk setiap aset.</p>
-    <div style="display:flex;gap:8px;align-items:end;margin-bottom:10px"><div style="flex:1"><label>Cari aset (ID, no. siri, no. harta, pengguna atau jenama)</label><input id="pQ" type="search" placeholder="cth: 4CE215B695 atau 2969"></div><button class="btn" id="pQb" style="margin:0">Cari</button></div>
-    <div class="row3"><div><label>Lokasi</label><select id="pL"></select></div><div><label>Tarikh</label><input type="date" id="pD"></div><div><label>Jenis kerja</label><select id="pJ"><option>PM</option><option>Pembaikan</option></select></div><div><label>Juruteknik / pembekal</label><input id="pT"></div></div>
+    <div style="display:flex;gap:8px;align-items:end;margin-bottom:10px"><div style="flex:1"><label>Cari aset (ID, no. siri, no. harta, pengguna, jenama atau lokasi)</label><input id="pQ" type="search" placeholder="cth: 4CE215B695, 2969 atau makmal multimedia"></div><button class="btn" id="pQb" style="margin:0">Cari</button></div>
+    <div class="row3"><div><label>Lokasi</label><input id="pLq" type="search" placeholder="Taip untuk cari bilik..." style="margin-bottom:6px"><select id="pL"></select></div><div><label>Tarikh</label><input type="date" id="pD"></div><div><label>Jenis kerja</label><select id="pJ"><option>PM</option><option>Pembaikan</option></select></div><div><label>Juruteknik / pembekal</label><input id="pT"></div></div>
     <div id="pCk"></div>
     <div class="wrap" style="margin-top:10px"><table><thead><tr><th><input type="checkbox" id="pAll" style="width:auto"></th><th>Aset</th><th>Kitaran ini</th><th>Keputusan</th><th>Tindakan / catatan</th></tr></thead><tbody id="pBody"></tbody></table></div>
     <button class="btn" id="pSave">Simpan rekod PM</button><div class="msg" id="pMsg"></div></div>
@@ -356,6 +356,6 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 
 <div id="pv" class="hide"><div class="tb"><button class="hbtn" id="pvD">Muat turun PDF</button><button class="b2" id="pvP">Cetak</button><button class="b2" id="pvX">Tutup</button></div><div id="pvB"></div></div>
 <div class="toast hide" id="toast"></div>
-<script src="app.js?v=20261223h"></script>
+<script src="app.js?v=20261224a"></script>
 </body>
 </html>

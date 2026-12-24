@@ -532,8 +532,10 @@ function rPM() {
   idxPM();
   var c = curKit(), L = uniq(DB.aset.map(function (a) { return a.LOKASI; })), plan = splitL(jadual(c.y)[c.k - 1].LOKASI);
   var pl = plan.filter(function (p) { return L.some(function (l) { return l.toLowerCase() === p.toLowerCase(); }); });
-  var sel = $("pL"), v = sel.value;
-  sel.innerHTML = '<option value="">Pilih lokasi...</option>' + (pl.length ? '<optgroup label="Dirancang kitaran ini">' + pl.map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("") + "</optgroup>" : "") + '<optgroup label="Semua lokasi">' + L.map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("") + "</optgroup>";
+  var sel = $("pL"), v = sel.value, lq = $("pLq").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  var lm = function (x) { x = x.toLowerCase(); return lq.every(function (w) { return x.indexOf(w) >= 0; }); };
+  if (lq.length) { pl = pl.filter(lm); L = L.filter(lm); if (pl.concat(L).indexOf(v) < 0) v = L.length === 1 ? L[0] : ""; }
+  sel.innerHTML = '<option value="">' + (lq.length ? (L.length ? "Pilih lokasi... (" + L.length + " padanan)" : "Tiada lokasi sepadan") : "Pilih lokasi...") + "</option>" + (pl.length ? '<optgroup label="Dirancang kitaran ini">' + pl.map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("") + "</optgroup>" : "") + '<optgroup label="Semua lokasi">' + L.map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("") + "</optgroup>";
   sel.value = v; if (!$("pD").value) $("pD").value = today();
   pmRows();
   var y = +$("jY").value || c.y;
@@ -548,7 +550,8 @@ function pmRows() {
   var q = $("pQ").value.trim().toLowerCase(), cari = q.length >= 2;
   var A = (l || cari) ? DB.aset.filter(function (a) {
     if (l && !inLok(a, l)) return false;
-    return !cari || [a.ID, a.NO_SIRI, a.NO_HARTA, a.NO_SIRI_MONITOR, a.PENGGUNA, a.JENAMA_MODEL, a.JENIS, a.HOSTNAME].join(" ").toLowerCase().indexOf(q) >= 0;
+    var t = [a.ID, a.NO_SIRI, a.NO_HARTA, a.NO_SIRI_MONITOR, a.PENGGUNA, a.JENAMA_MODEL, a.JENIS, a.HOSTNAME, a.LOKASI].join(" ").toLowerCase();
+    return !cari || q.split(/\s+/).every(function (w) { return t.indexOf(w) >= 0; });
   }) : [];
   if (cari && !l) A = A.slice(0, 50);
   var G = uniq(A.map(function (a) { return grp(a.JENIS); }));
@@ -560,6 +563,7 @@ function pmRows() {
   $("pAll").checked = false; $("pMsg").textContent = "";
 }
 $("pL").onchange = $("pD").onchange = pmRows;
+$("pLq").oninput = rPM;
 $("pQb").onclick = pmRows;
 $("pQ").onkeydown = function (e) { if (e.key === "Enter") pmRows(); };
 $("pQ").oninput = function () { if (!this.value.trim()) pmRows(); };
