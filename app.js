@@ -1753,12 +1753,13 @@ $("emAB").onclick = function (e) {
 };
 
 /* ---------- PEMANTAUAN MYPERFORMANCE ---------- */
-var MP = {rows: [], komp: [], meta: {}, tab: "sum"};
-function mpDoneGuess(v) { v = String(v).trim().toUpperCase(); if (!v) return false; if (/BELUM|TIDAK|TAK |X$|^X|GAGAL|KOSONG|DRAF|DRAFT|^0+%?$|^-$|PENDING|INCOMPLETE|NOT/.test(v)) return false; return /SELESAI|LENGKAP|SIAP|^YA$|^Y$|✓|✔|√|DISAHKAN|DILULUSKAN|^SAH|TELAH|DONE|COMPLETE|^100(\.0+)?%?$|DIHANTAR|HANTAR|SUBMIT|^TRUE$|^1$/.test(v); }
+var MP = {rows: [], komp: [], meta: {}, tab: "sum"}, MP_PPS = /PENILAIAN SEMULA/i;
+function mpPps(r) { return MP.komp.filter(function (c) { return MP_PPS.test(r.k["_" + c] || ""); }); }
+function mpDoneGuess(v) { v = String(v).trim().toUpperCase(); if (!v) return false; if (/PENILAIAN SEMULA|PERMOHONAN|RAYUAN|BELUM|TIDAK|TAK |X$|^X|GAGAL|KOSONG|DRAF|DRAFT|^0+%?$|^-$|PENDING|INCOMPLETE|NOT/.test(v)) return false; return /SELESAI|LENGKAP|SIAP|^YA$|^Y$|✓|✔|√|DISAHKAN|DILULUSKAN|^SAH|TELAH|DONE|COMPLETE|^100(\.0+)?%?$|DIHANTAR|HANTAR|SUBMIT|^TRUE$|^1$/.test(v); }
 async function mpLoad() {
   MP.busy = true; $("mpInfo").textContent = "Memuatkan data pemantauan...";
   try { var j = await call("mp"); MP.komp = []; try { MP.komp = JSON.parse(j.meta.komp || "[]"); } catch (e) {}
-    MP.rows = (j.rows || []).map(function (r) { var k = {}; try { k = JSON.parse(r[5] || "{}"); } catch (e) {} return {nm: r[0], kp: r[1], jw: r[2], kat: r[3], pp: r[4], k: k}; });
+    MP.rows = (j.rows || []).map(function (r) { var k = {}; try { k = JSON.parse(r[5] || "{}"); } catch (e) {} MP.komp.forEach(function (c) { if (MP_PPS.test(k["_" + c] || "")) k[c] = 0; }); return {nm: r[0], kp: r[1], jw: r[2], kat: r[3], pp: r[4], k: k}; });
     MP.meta = j.meta || {}; MP.ok = true; MP.err = ""; }
   catch (e) { MP.err = e.message === "bad" ? "Apps Script belum dikemas kini. Tampal Code.gs baharu dan Deploy > New version." : "Gagal muat: " + e.message; }
   MP.busy = false; if (VIEW === "mp") rMp(); if (VIEW === "dash") dashMyp();
@@ -1767,7 +1768,7 @@ function mpAll(r) { return MP.komp.length > 0 && MP.komp.every(function (c) { re
 function mpBar(v, c, w) { return '<div style="display:flex;align-items:center;gap:8px"><span style="min-width:46px">' + v.toFixed(1) + '%</span><div style="flex:1;height:6px;background:#e5e7e2;border-radius:3px"><i style="display:block;height:6px;border-radius:3px;background:' + c + ";width:" + Math.min(100, w == null ? v : w) + '%"></i></div></div>'; }
 function mpPPRows() { var P = {}; MP.rows.forEach(function (r) { var k = r.pp || "(tiada PP)", x = P[k] = P[k] || {pp: k, n: 0, s: 0}; x.n++; if (mpAll(r)) x.s++; }); return Object.keys(P).map(function (k) { return P[k]; }).sort(function (a, b) { return b.n - a.n || a.pp.localeCompare(b.pp, "ms"); }); }
 function mpList() { var q = $("mpQ").value.trim().toLowerCase(), f = $("mpF").value, fp = $("mpFP").value;
-  return MP.rows.filter(function (r) { var a = mpAll(r); return (!f || (f === "s") === a) && (!fp || r.pp === fp) && (!q || [r.nm, r.pp, r.kp, r.jw].join(" ").toLowerCase().indexOf(q) >= 0); }); }
+  return MP.rows.filter(function (r) { var a = mpAll(r); return (!f || (f === "p" ? mpPps(r).length > 0 : (f === "s") === a)) && (!fp || r.pp === fp) && (!q || [r.nm, r.pp, r.kp, r.jw].join(" ").toLowerCase().indexOf(q) >= 0); }); }
 function rMp() {
   if (MP.err) { $("mpInfo").textContent = MP.err; return; } if (!MP.ok) return;
   var R = MP.rows, N = R.length, K = MP.komp, S = R.filter(mpAll).length;
@@ -1775,7 +1776,7 @@ function rMp() {
   var KD = K.length ? K : ["SKU", "P&S", "KF", "KTL", "Nilai Sepunya"], pf = function (n) { return N ? (100 * n / N).toFixed(1) + "%" : "0.0%"; };
   $("mpKc").textContent = "Komponen dalam pengiraan: " + K.length;
   $("mpS").innerHTML = "<div><span>Jumlah PYD</span><b>" + N + '</b></div><div class="ok"><span>Semua komponen selesai</span><b>' + S + " / " + N + "</b><i>" + pf(S) + ' keseluruhan</i><em><u style="width:' + (N ? 100 * S / N : 0) + '%"></u></em></div>' +
-    KD.map(function (c) { var n = R.filter(function (r) { return r.k[c] === 1; }).length; return "<div><span>" + esc(c) + " selesai</span><b>" + n + "</b><i>" + pf(n) + "</i></div>"; }).join("");
+    KD.map(function (c) { var n = R.filter(function (r) { return r.k[c] === 1; }).length; return "<div><span>" + esc(c) + " selesai</span><b>" + n + "</b><i>" + pf(n) + "</i></div>"; }).join("") + (function () { var n = R.filter(function (r) { return mpPps(r).length; }).length; return n ? '<div style="cursor:pointer;border-color:#d9c6f2;background:#f7f1fd" onclick="$(\'mpF\').value=\'p\';$(\'mpTabs\').querySelector(\'[data-t=pyd]\').click();rMp()"><span>Di PPS</span><b style="color:#6a3aa8">' + n + "</b><i>klik untuk senarai</i></div>" : ""; })();
   var pc = N ? 100 * S / N : 0, deg = pc * 3.6;
   $("mpDonut").innerHTML = '<div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap"><div style="width:170px;height:170px;border-radius:50%;background:conic-gradient(#2e8b57 0 ' + deg + 'deg,#e5e9ee ' + deg + 'deg 360deg);display:flex;align-items:center;justify-content:center"><div style="width:120px;height:120px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font-size:24px">' + pc.toFixed(1) + '%</b><span class="small">Selesai semua</span></div></div><div class="small"><div><span style="color:#2e8b57">&#9679;</span> Selesai semua: ' + S + '</div><div style="margin-top:6px"><span style="color:#cfd5dc">&#9679;</span> Belum selesai: ' + (N - S) + "</div></div></div>";
   $("mpKB").innerHTML = KD.map(function (c) { var n = R.filter(function (r) { return r.k[c] === 1; }).length; return '<div class="mpbr"><span>' + esc(c) + '</span><div><i style="background:#2f73c9;width:' + (N ? 100 * n / N : 0) + '%"></i></div><b style="text-align:right">' + n + " / " + N + "</b></div>"; }).join("");
@@ -1798,7 +1799,7 @@ function rMp() {
   var L = mpList();
   $("mpLH").innerHTML = "<tr><th>BIL</th><th>NAMA PYD</th><th>PP</th>" + K.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "<th>STATUS</th></tr>";
   var ic = function (v) { return v === 1 ? '<span style="color:#2e8b57;font-weight:700">&#10003;</span>' : '<span style="color:#c0392b">&#10007;</span>'; };
-  $("mpLB").innerHTML = L.map(function (r, i) { var a = mpAll(r); return "<tr><td>" + (i + 1) + "</td><td><b>" + esc(r.nm) + '</b><div class="small">' + esc([r.kp, r.jw].filter(Boolean).join(" · ")) + "</div></td><td class=small>" + esc(r.pp) + "</td>" + K.map(function (c) { return '<td title="' + esc(r.k["_" + c] || "") + '">' + ic(r.k[c]) + "</td>"; }).join("") + '<td><b style="color:' + (a ? "#2e8b57" : "#c77700") + '">' + (a ? "Selesai" : "Belum") + "</b></td></tr>"; }).join("") || '<tr><td colspan="9" class="small">Tiada PYD.</td></tr>';
+  $("mpLB").innerHTML = L.map(function (r, i) { var a = mpAll(r); return "<tr><td>" + (i + 1) + "</td><td><b>" + esc(r.nm) + '</b><div class="small">' + esc([r.kp, r.jw].filter(Boolean).join(" · ")) + "</div></td><td class=small>" + esc(r.pp) + "</td>" + K.map(function (c) { return '<td title="' + esc(r.k["_" + c] || "") + '">' + (MP_PPS.test(r.k["_" + c] || "") ? '<b style="color:#6a3aa8;font-size:11px">PPS</b>' : ic(r.k[c])) + "</td>"; }).join("") + '<td><b style="color:' + (a ? "#2e8b57" : "#c77700") + '">' + (a ? "Selesai" : "Belum") + "</b>" + (mpPps(r).length ? ' <span class="small" style="background:#efe4fb;color:#6a3aa8;border-radius:8px;padding:1px 6px;white-space:nowrap">Di PPS: ' + esc(mpPps(r).join(", ")) + "</span>" : "") + "</td></tr>"; }).join("") || '<tr><td colspan="9" class="small">Tiada PYD.</td></tr>';
 }
 $("mpTabs").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; MP.tab = b.dataset.t; this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); ["sum", "cart", "kat", "pp", "pyd"].forEach(function (t) { $("mpT-" + t).classList.toggle("hide", t !== MP.tab); }); };
 $("mpQ").oninput = rMp; $("mpF").onchange = rMp; $("mpFP").onchange = rMp;
@@ -1865,7 +1866,7 @@ function mpBuild() {
   [].slice.call($("mpMVal").querySelectorAll("input:checked")).forEach(function (i) { ok[i.dataset.v] = 1; });
   var g = function (r, id) { var k = +$(id).value; return k < 0 ? "" : String(r[k] == null ? "" : r[k]).replace(/\s+/g, " ").trim(); };
   var KN = ks.map(function (k) { return mpKName(H[k]); });
-  var R = A.map(function (r) { var o = {}; ks.forEach(function (k, i) { var v = String(r[k] == null ? "" : r[k]).trim(); o[KN[i]] = ok[v] ? 1 : 0; o["_" + KN[i]] = v; }); var gr = MP.up.gr >= 0 && MP.up.gr !== +$("mpMJ").value ? String(r[MP.up.gr] == null ? "" : r[MP.up.gr]).trim() : ""; return {nm: g(r, "mpMN"), kp: g(r, "mpMK"), jw: [g(r, "mpMJ"), gr].filter(Boolean).join(" "), kat: g(r, "mpMC"), pp: g(r, "mpMP"), k: o}; })
+  var R = A.map(function (r) { var o = {}; ks.forEach(function (k, i) { var v = String(r[k] == null ? "" : r[k]).trim(); o[KN[i]] = ok[v] && !MP_PPS.test(v) ? 1 : 0; o["_" + KN[i]] = v; }); var gr = MP.up.gr >= 0 && MP.up.gr !== +$("mpMJ").value ? String(r[MP.up.gr] == null ? "" : r[MP.up.gr]).trim() : ""; return {nm: g(r, "mpMN"), kp: g(r, "mpMK"), jw: [g(r, "mpMJ"), gr].filter(Boolean).join(" "), kat: g(r, "mpMC"), pp: g(r, "mpMP"), k: o}; })
     .filter(function (r) { return r.nm && !/^(JUMLAH|TOTAL|BIL)/i.test(r.nm) && /[A-Za-z]{2}/.test(r.nm); });
   return {R: R, K: KN};
 }
@@ -1896,20 +1897,20 @@ $("mpXls").onclick = function () {
 $("mpPrn").onclick = function () {
   if (!MP.rows.length) return toast("Belum ada data."); var L = mpList(), K = MP.komp, f = $("mpF").value, fp = $("mpFP").value, q = $("mpQ").value.trim();
   if (!L.length) return toast("Tiada PYD dalam senarai.");
-  var tapis = [f === "s" ? "Selesai semua" : f === "b" ? "Belum selesai" : "Semua status", fp ? "PP: " + fp : "Disusun mengikut PP", q ? 'Carian: "' + q + '"' : ""].filter(Boolean).join(" · ");
+  var tapis = [f === "s" ? "Selesai semua" : f === "b" ? "Belum selesai" : f === "p" ? "Di PPS (Permohonan Penilaian Semula)" : "Semua status", fp ? "PP: " + fp : "Disusun mengikut PP", q ? 'Carian: "' + q + '"' : ""].filter(Boolean).join(" · ");
   var N = L.length, S = L.filter(mpAll).length, pc = function (n) { return N ? 100 * n / N : 0; };
   var tile = function (l, v, sub, p, hi) { return "<div" + (hi ? ' class="hi"' : "") + "><span>" + esc(l) + "</span><b>" + v + "</b><i>" + sub + '</i><u><s style="width:' + p + '%"></s></u></div>'; };
   var tl = '<div class="tl">' + tile("Jumlah PYD", N, "dalam senarai ini", 100) + tile("Selesai semua", S + " / " + N, pc(S).toFixed(1) + "%", pc(S), true) +
     K.map(function (c) { var n = L.filter(function (r) { return r.k[c] === 1; }).length; return tile(c, n, pc(n).toFixed(1) + "%", pc(n)); }).join("") + "</div>";
-  var tk = function (v) { return v === 1 ? '<span class="ok">&#10003;</span>' : '<span class="no">&#10007;</span>'; };
+  var tk = function (v, raw) { return v === 1 ? '<span class="ok">&#10003;</span>' : MP_PPS.test(raw || "") ? '<span class="pp2">PPS</span>' : '<span class="no">&#10007;</span>'; };
   var grp = !fp, th = function () { return "<table><thead><tr><th style=\"width:26px\">Bil</th><th style=\"text-align:left\">Nama PYD / No. KP</th><th style=\"text-align:left\">Jawatan</th>" + (grp ? "" : "<th style=\"text-align:left\">Pegawai Penilai (PP)</th>") + K.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "<th>Status</th></tr></thead><tbody>"; };
-  var row = function (r, i) { var a = mpAll(r); return '<tr><td style="text-align:center;color:#777">' + (i + 1) + '</td><td class="nm"><b>' + esc(r.nm) + "</b><small>" + esc(r.kp) + '</small></td><td class="jw">' + esc(r.jw) + "</td>" + (grp ? "" : '<td class="pp">' + esc(r.pp) + "</td>") + K.map(function (c) { return '<td class="c" title="' + esc(r.k["_" + c] || "") + '">' + tk(r.k[c]) + "</td>"; }).join("") + '<td class="c" style="width:56px"><span class="pl ' + (a ? "s" : "b") + '">' + (a ? "SELESAI" : "BELUM") + "</span></td></tr>"; };
+  var row = function (r, i) { var a = mpAll(r); return '<tr><td style="text-align:center;color:#777">' + (i + 1) + '</td><td class="nm"><b>' + esc(r.nm) + "</b><small>" + esc(r.kp) + '</small></td><td class="jw">' + esc(r.jw) + "</td>" + (grp ? "" : '<td class="pp">' + esc(r.pp) + "</td>") + K.map(function (c) { return '<td class="c" title="' + esc(r.k["_" + c] || "") + '">' + tk(r.k[c], r.k["_" + c]) + "</td>"; }).join("") + '<td class="c" style="width:56px"><span class="pl ' + (a ? "s" : mpPps(r).length ? "p" : "b") + '">' + (a ? "SELESAI" : mpPps(r).length ? "DI PPS" : "BELUM") + "</span></td></tr>"; };
   var tbl;
   if (grp) { var G = {}; L.forEach(function (r) { (G[r.pp || "(tiada PP)"] = G[r.pp || "(tiada PP)"] || []).push(r); });
     tbl = Object.keys(G).sort(function (x, y) { return G[y].length - G[x].length || x.localeCompare(y, "ms"); }).map(function (k, gi) { var A = G[k], s2 = A.filter(mpAll).length, p2 = 100 * s2 / A.length;
       return '<div class="gh"><b><span>PP ' + (gi + 1) + "</span>" + esc(k) + '</b><i>' + A.length + " PYD · selesai semua " + s2 + " (" + p2.toFixed(0) + '%)<u><s style="width:' + p2 + '%"></s></u></i></div>' + th() + A.map(row).join("") + "</tbody></table>"; }).join(""); }
   else tbl = th() + L.map(row).join("") + "</tbody></table>";
   var body = tl + tbl +
-    '<div class="lg"><span class="ok">&#10003;</span> selesai &nbsp; <span class="no">&#10007;</span> belum selesai / dalam penilaian · Sumber: ' + esc(MP.meta.fail || "") + "</div>";
-  preview(paper("PEMANTAUAN MYPERFORMANCE - SENARAI PYD", tapis + " · Data HRMIS sehingga " + String(MP.meta.tarikh || "").replace(/^'/, ""), body, false).replace('class="paper"', 'class="paper mpr"'));
+    '<div class="lg"><span class="ok">&#10003;</span> selesai &nbsp; <span class="no">&#10007;</span> belum selesai / dalam penilaian &nbsp; <span class="pp2">PPS</span> permohonan penilaian semula · Sumber: ' + esc(MP.meta.fail || "") + "</div>";
+  preview(paper(f === "p" ? "LAPORAN PYD DI PPS (PERMOHONAN PENILAIAN SEMULA)" : "PEMANTAUAN MYPERFORMANCE - SENARAI PYD", tapis + " · Data HRMIS sehingga " + String(MP.meta.tarikh || "").replace(/^'/, ""), body, false).replace('class="paper"', 'class="paper mpr"'));
 };
